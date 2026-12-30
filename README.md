@@ -1,3 +1,63 @@
+# 리눅스마스터 셸 랩
+
+국가공인 리눅스마스터 2급 1차 실습을 위한 웹 터미널입니다. [WebVM](https://github.com/leaningtech/webvm)을 기반으로 하며, 실제 리눅스가 브라우저 안에서 실행되므로 별도 서버가 필요하지 않습니다. 원본 WebVM 문서는 [아래](#webvm)에 그대로 있습니다.
+
+| 프로필 | 실제 배포판 | 패키지 관리자 |
+| --- | --- | --- |
+| `debian` (기본) | Debian 12 | `apt` / `dpkg` |
+| `ubuntu` | Ubuntu 24.04 | `apt` / `dpkg` |
+| `rocky` | CentOS 7 (Rocky Linux 대체, [사유](docs/LIMITATIONS.md#rocky-linux-대신-centos-7을-사용)) | `dnf` / `rpm` ([조회만 가능](docs/LIMITATIONS.md#rocky-linux-대신-centos-7을-사용)) |
+
+> [!IMPORTANT]
+> CheerpX 엔진은 개인과 오픈소스 프로젝트만 무료로 사용할 수 있습니다. 학교, 학원, 기업에서 사용하려면 라이선스가 필요합니다. [라이선스 제약](docs/LIMITATIONS.md#cheerpx-라이선스)을 먼저 확인하세요.
+
+## 로컬에서 실행
+
+Docker와 Node.js가 필요합니다. nginx가 없으면 Docker의 nginx를 사용합니다.
+
+```sh
+npm ci
+npm run build:images        # custom-disk-images/에 세 OS 이미지 생성. 하나만: npm run build:images -- debian
+npm run build
+npm run serve:local         # http://127.0.0.1:8081/lab.html
+```
+
+이미지 위치를 바꾸려면 `.env.example`을 `.env`로 복사해 수정한 뒤 다시 빌드합니다. 이미지를 직접 만들거나 배치하는 방법은 [docs/BUILD.md](docs/BUILD.md)에 있습니다.
+
+## GitHub Pages에 배포
+
+1. 저장소를 포크하고 원격을 연결합니다.
+
+   ```sh
+   gh repo fork leaningtech/webvm --fork-name linux-master-webvm --clone=false
+   git remote rename origin upstream
+   git remote add origin https://github.com/<YOUR_GITHUB_USER>/linux-master-webvm.git
+   git push -u origin HEAD:main
+   ```
+
+2. 포크한 저장소의 Actions 탭에서 워크플로 사용을 허용합니다.
+3. Settings → Pages에서 Source를 **GitHub Actions**로 선택합니다.
+4. Actions에서 **Deploy Linux Master Lab** 워크플로를 실행합니다.
+
+워크플로는 세 이미지를 빌드하고 128KB 조각으로 나누어 사이트와 함께 게시합니다. `GITHUB_RELEASE`를 선택하면 이미지가 Release에도 저장되고, 다음 배포에서 `IMAGE_SOURCE`를 `release`로 고르면 다시 빌드하지 않습니다. COOP/COEP 헤더는 원본과 같이 `serviceWorker.js`가 추가합니다. 기존 `Deploy` 워크플로는 바꾸지 않았지만 같은 Pages 사이트를 사용하므로 마지막에 실행한 쪽이 게시됩니다.
+
+## 채점 구조
+
+- **터미널**: `check`, `check 5`, `check all`, `check hint 5`, `check reset 5`. 스크립트는 `dockerfiles/linuxmaster/check`에 있으며 실제 파일, 권한, 계정 상태를 검사합니다.
+- **웹 화면**: 미션 카드의 채점 실행을 누르면 열려 있는 셸에 `check <번호>`를 입력합니다. 화면은 터미널 출력에서 `[[LM_CHECK:m5:PASS]]` 형식의 마커를 찾아 진행률을 갱신하므로, 터미널에서 직접 실행해도 같은 결과가 반영됩니다. 초기화하면 `RESET` 마커가 출력됩니다.
+- **안전한 입력**: 이미지의 `.bashrc`가 프롬프트 표시와 명령 시작을 제어 문자열(OSC 7777)로 알립니다. `vim`처럼 다른 프로그램이 실행 중이면 웹 화면은 명령을 입력하지 않습니다.
+
+| 경로 | 역할 |
+| --- | --- |
+| `src/config/osProfiles.js` | OS 프로필의 단일 원본 |
+| `src/lib/lab/`, `src/routes/lab/` | 학습 화면 |
+| `src/lib/WebVM.svelte` | 원본 터미널 컴포넌트. `embedded`와 `hooks` 속성을 추가함 |
+| `dockerfiles/linuxmaster*` | OS 이미지와 공용 파일 |
+
+채점 스크립트를 수정한 뒤에는 `npm run test:check`를 실행합니다.
+
+---
+
 # WebVM
 
 [![Discord server](https://img.shields.io/discord/988743885121548329?color=%235865F2&logo=discord&logoColor=%23fff)](https://discord.gg/yWRr2YnD9c)
