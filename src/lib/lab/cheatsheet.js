@@ -1,0 +1,88 @@
+export const CHEATSHEET = [
+  {
+    group: "계정·권한",
+    items: [
+      { cmd: "sudo useradd -m user1", desc: "홈 디렉터리 포함 사용자 생성" },
+      { cmd: "sudo usermod -aG dev user1", desc: "보조 그룹 유지하며 추가" },
+      { cmd: "sudo userdel -r user1", desc: "홈 디렉터리까지 사용자 삭제" },
+      { cmd: "sudo passwd -S student", desc: "비밀번호 상태 확인" },
+      { cmd: "sudo chage -l student", desc: "비밀번호 만료 정책 확인" },
+      { cmd: "sudo groupadd -g 3000 ops", desc: "GID를 지정해 그룹 생성" },
+      { cmd: "cat /etc/passwd", desc: "계정 7개 필드 확인" },
+      { cmd: "id alice", desc: "UID·GID·소속 그룹 확인" },
+      { cmd: "chmod 755 projects/hello.sh", desc: "8진수 권한 변경" },
+      { cmd: "chmod u+x,g-w sample.txt", desc: "기호 모드 권한 변경" },
+      { cmd: "sudo chown alice:dev sample.txt", desc: "소유자·그룹 변경" },
+      { cmd: "umask 027", desc: "기본 생성 권한 마스크" },
+    ],
+  },
+  {
+    group: "파일·디렉터리·링크",
+    items: [
+      { cmd: "ls -lai", desc: "숨김·상세·inode 번호" },
+      { cmd: "mkdir -p a/b/c", desc: "중첩 디렉터리 한 번에 생성" },
+      { cmd: "cp -a docs docs_backup", desc: "속성을 유지하며 디렉터리 복사" },
+      { cmd: "ln readme.txt hard1", desc: "하드 링크 생성(inode 공유)" },
+      { cmd: "ln -s readme.txt link1", desc: "심볼릭 링크 생성" },
+      { cmd: "stat readme.txt", desc: "inode·링크 수·권한 상세" },
+      { cmd: "tree", desc: "현재 디렉터리 트리 출력" },
+      { cmd: "tar -czvf docs.tar.gz docs", desc: "gzip 압축 아카이브 생성" },
+      { cmd: "tar -tzvf docs.tar.gz", desc: "아카이브 내용 목록 확인" },
+      { cmd: "tar -xzvf docs.tar.gz -C /tmp", desc: "지정한 위치에 압축 해제" },
+    ],
+  },
+  {
+    group: "검색·필터·리다이렉션",
+    items: [
+      { cmd: "grep -in error access.log", desc: "대소문자 무시·줄번호 검색" },
+      { cmd: "grep -v 200 access.log", desc: "일치하지 않는 줄만 출력" },
+      {
+        cmd: 'find / -name "*.log" 2> /dev/null',
+        desc: "오류 메시지 버리며 검색",
+      },
+      { cmd: "find . -type f -perm 644", desc: "권한으로 파일 검색" },
+      { cmd: "tail -n 5 access.log", desc: "마지막 5줄 확인" },
+      { cmd: "cut -d, -f1 docs/users.csv", desc: "구분자 기준 첫 필드 추출" },
+      { cmd: "sort sample.txt | uniq -c", desc: "정렬 후 중복 개수 집계" },
+      {
+        cmd: 'sed "s/alpha/ALPHA/g" sample.txt',
+        desc: "문자열 치환 결과 출력",
+      },
+      { cmd: "awk '{print $1}' access.log", desc: "첫 번째 열만 출력" },
+      { cmd: "wc -l access.log", desc: "줄 수 세기" },
+    ],
+  },
+  {
+    group: "프로세스·작업",
+    items: [
+      { cmd: "ps -ef", desc: "전체 프로세스와 PPID 확인" },
+      { cmd: "ps aux", desc: "CPU·메모리 사용률 포함 목록" },
+      { cmd: "sleep 60 &", desc: "백그라운드로 실행" },
+      { cmd: "jobs -l", desc: "백그라운드 작업 목록" },
+      { cmd: "kill -l", desc: "시그널 번호 목록" },
+    ],
+  },
+  {
+    group: "패키지 관리",
+    items: [
+      { cmd: "dpkg -l", desc: "[Debian] 설치된 패키지 목록" },
+      { cmd: "dpkg -S /etc/bash.bashrc", desc: "[Debian] 파일이 속한 패키지" },
+      { cmd: "apt-cache policy bash", desc: "[Debian] 설치·후보 버전 확인" },
+      { cmd: "rpm -qa", desc: "[RHEL] 설치된 패키지 목록" },
+      { cmd: "dnf list installed", desc: "[RHEL] dnf로 설치된 패키지 목록" },
+      { cmd: "rpm -qf /bin/ls", desc: "[RHEL] 파일이 속한 패키지" },
+      { cmd: "rpm -qi bash", desc: "[RHEL] 패키지 상세 정보" },
+    ],
+  },
+  {
+    group: "시스템·설정·도움말",
+    items: [
+      { cmd: "cat /etc/os-release", desc: "배포판 정보" },
+      { cmd: "uname -a", desc: "커널 정보" },
+      { cmd: "cat /etc/default/grub", desc: "GRUB 설정 파일 확인" },
+      { cmd: "cat /etc/lilo.conf", desc: "LILO 설정 파일 확인(참고용)" },
+      { cmd: "df -hT", desc: "파일 시스템 유형·사용량" },
+      { cmd: "man chmod", desc: "매뉴얼 보기(q로 종료)" },
+    ],
+  },
+];

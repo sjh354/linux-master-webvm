@@ -19,6 +19,11 @@
 	export let cpuActivityEvents = [];
 	export let diskLatencies = [];
 	export let activityEventsInterval = 0;
+	// Render only the terminal, for pages that provide their own layout around it
+	export let embedded = false;
+	export let terminalOptions = {};
+	// Optional callbacks: onTerminal(term), onOutput(bytes), onError(e), onExit(status)
+	export let hooks = {};
 
 	var term = null;
 	var cx = null;
@@ -33,14 +38,21 @@
 	{
 		if(vt != 1)
 			return;
-		term.write(new Uint8Array(buf));
+		const bytes = new Uint8Array(buf);
+		term.write(bytes);
+		hooks.onOutput?.(bytes);
 	}
 	function readData(str)
 	{
 		if(cxReadFunc == null)
 			return;
-		for(var i=0;i<str.length;i++)
-			cxReadFunc(str.charCodeAt(i));
+		// The console expects bytes, non-ASCII input must be sent as UTF-8
+		for(const byte of new TextEncoder().encode(str))
+			cxReadFunc(byte);
+	}
+	export function sendInput(str)
+	{
+		readData(str);
 	}
 	function printMessage(msg)
 	{
@@ -178,10 +190,16 @@
 		curInnerHeight = window.innerHeight;
 		triggerResize();
 	}
-	function triggerResize()
+	export function triggerResize()
 	{
-		term.options.fontSize = computeXTermFontSize();
+		// Be robust before initialization
+		if(fitAddon == null)
+			return;
+		term.options.fontSize = terminalOptions.fontSize ?? computeXTermFontSize();
 		fitAddon.fit();
+		// Let the programs in the VM know about the new size
+		if(embedded && cxReadFunc != null)
+			cxReadFunc = cx.setCustomConsole(writeData, term.cols, term.rows);
 		const display = document.getElementById("display");
 		if(display)
 			setScreenSize(display);
@@ -191,7 +209,8 @@
 		const { Terminal } = await import('@xterm/xterm');
 		const { FitAddon } = await import('@xterm/addon-fit');
 		const { WebLinksAddon } = await import('@xterm/addon-web-links');
-		term = new Terminal({cursorBlink:true, convertEol:true, fontFamily:"monospace", fontWeight: 400, fontWeightBold: 700, fontSize: computeXTermFontSize()});
+		term = new Terminal({cursorBlink:true, convertEol:true, fontFamily:"monospace", fontWeight: 400, fontWeightBold: 700, fontSize: computeXTermFontSize(), ...terminalOptions});
+		hooks.onTerminal?.(term);
 		fitAddon = new FitAddon();
 		term.loadAddon(fitAddon);
 		var linkAddon = new WebLinksAddon();
@@ -222,6 +241,8 @@
 		}
 		catch(e)
 		{
+			if(hooks.onError)
+				return hooks.onError(e);
 			printMessage(unexpectedErrorMessage);
 			printMessage([e.toString()]);
 			return;
@@ -305,7 +326,7 @@
 			// The Linux 'sysfs' filesystem which is used to enumerate emulated devices
 			{type:"sys", path:"/sys"},
 			// Convenient access to sample documents in the user directory
-			{type:"dir", dev:documentsDevice, path:"/home/user/documents"},
+			...(embedded ? [] : [{type:"dir", dev:documentsDevice, path:"/home/user/documents"}]),
 			// Writable drop folder used by the Workspace tab to move files out of the VM
 			{type:"dir", dev:exportDevice, path:EXPORT_DIR}
 		];
@@ -315,6 +336,8 @@
 		}
 		catch(e)
 		{
+			if(hooks.onError)
+				return hooks.onError(e);
 			printMessage(errorMessage);
 			printMessage([e.toString()]);
 			return;
@@ -337,11 +360,14 @@
 		// Run the command in a loop, in case the user exits
 		while (true)
 		{
-			await cx.run(configObj.cmd, configObj.args, configObj.opts);
+			const { status } = await cx.run(configObj.cmd, configObj.args, configObj.opts);
+			// The page can stop the loop, for example if the shell never started
+			if(hooks.onExit?.(status) === false)
+				return;
 		}
 	}
 	onMount(initTerminal);
-	async function handleReset()
+	export async function handleReset()
 	{
 		// Be robust before initialization
 		if(blockCache == null)
@@ -366,6 +392,9 @@
 	}
 </script>
 
+{#if embedded}
+	<div class="w-full h-full scrollbar" id="console"></div>
+{:else}
 <main class="relative w-full h-full">
 	<div class="absolute top-0 bottom-0 left-0 right-0">
 		<SideBar on:reset={handleReset} handleTool={!configObj.needsDisplay || curVT == 7 ? handleTool : null} on:sidebarPinChange={handleSidebarPinChange}>
@@ -381,3 +410,4 @@
 		<NetworkModal/>
 	</div>
 </main>
+{/if}

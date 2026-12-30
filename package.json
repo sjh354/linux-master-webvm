@@ -4,7 +4,10 @@
 	"private": true,
 	"scripts": {
 		"dev": "vite dev",
-		"build": "vite build"
+		"build": "vite build",
+		"build:images": "scripts/build-images.sh",
+		"serve:local": "scripts/serve-local.sh",
+		"test:check": "scripts/test-check.sh"
 	},
 	"devDependencies": {
 		"@anthropic-ai/sdk": "^1.18.0",
