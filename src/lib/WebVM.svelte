@@ -393,7 +393,7 @@
 </script>
 
 {#if embedded}
-	<div class="w-full h-full scrollbar" id="console"></div>
+	<div class="w-full h-full" id="console"></div>
 {:else}
 <main class="relative w-full h-full">
 	<div class="absolute top-0 bottom-0 left-0 right-0">

@@ -90,6 +90,9 @@ jobs:
       - name: 채점 스크립트 테스트
         run: npm run test:check
 
+      - name: 모의고사 문제 검사
+        run: npm run test:quiz
+
       - name: 프론트엔드 빌드
         run: |
           npm ci

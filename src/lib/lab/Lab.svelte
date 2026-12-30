@@ -16,30 +16,30 @@ import {
   findProfile,
   toWebVMConfig,
 } from "../../config/osProfiles.js";
-import { MISSIONS } from "./missions.js";
+import { MISSIONS, MISSION_SETS } from "./missions.js";
 import { CHEATSHEET } from "./cheatsheet.js";
 import { createMarkerScanner } from "./checkMarkers.js";
 import { probeDiskImage } from "./diskImage.js";
 import { readFileTree } from "./fileTree.js";
-import { loadOs, loadProgress, saveOs, saveProgress } from "./storage.js";
+import {
+  loadOs,
+  loadPanelWidth,
+  loadProgress,
+  saveOs,
+  savePanelWidth,
+  saveProgress,
+} from "./storage.js";
 import Modal from "./Modal.svelte";
+import Quiz from "./quiz/Quiz.svelte";
 import "./lab.css";
 
 const SLOW_BOOT_MS = 45000;
 const ISOLATION_WAIT_MS = 5000;
-const QUICK_COMMANDS = [
-  ["check", "check"],
-  ["ls -la", "ls -la"],
-  ["cat /etc/os-release", "os-release"],
-  ["cat /etc/passwd", "passwd"],
-  ["uname -a", "uname -a"],
-  ["df -h", "df -h"],
-  ["umask", "umask"],
-  ["id", "id"],
-  ["grep -i error access.log", "grep log"],
-];
+const PANEL_MIN_WIDTH = 270;
+const TERMINAL_MIN_WIDTH = 360;
 const TABS = [
   ["missions", "실습 미션"],
+  ["quiz", "문제 풀이"],
   ["ref", "명령어 사전"],
   ["fs", "파일 트리"],
   ["env", "OS · 환경"],
@@ -89,13 +89,15 @@ let shell = { atPrompt: false, user: "student", cwd: "~" };
 
 let activeTab = "missions";
 let panelOpen = true;
+let panelWidth = loadPanelWidth();
+let main;
+let sidePane;
+let resizeTimer;
 let done = [];
+let missionSet = MISSION_SETS[0];
 let openHints = {};
+let openAnswers = {};
 let search = "";
-let command = "";
-let commandInput;
-let history = [];
-let historyIndex = 0;
 let dialog = null;
 let tree = null;
 let treeError = null;
@@ -104,6 +106,7 @@ let toast = "";
 let toastVisible = false;
 let toastTimer;
 
+$: setDone = countDone(missionSet, done);
 $: query = search.trim().toLowerCase();
 $: filteredCheatsheet = CHEATSHEET.map(({ group, items }) => ({
   group,
@@ -137,17 +140,22 @@ const scanMarkers = createMarkerScanner((id, result) => {
 });
 let grading = null;
 
+function countDone(set, ids) {
+  return set.missions.filter(({ id }) => ids.includes(id)).length;
+}
+
 const hooks = {
   onTerminal(terminal) {
     term = terminal;
     term.write(
-      `\x1b[36m[${os.name} · ${os.family} 계열 셸]\x1b[0m\r\n\x1b[32mcheck 로 미션 목록을 보고, 우측 [실습 미션]으로 1차 핵심 문제를 풀어보세요.\x1b[0m\r\n\r\n`,
+      `\x1b[36m[${os.name} · ${os.family} 계열 셸]\x1b[0m\r\n\x1b[32mcheck 로 미션 목록을 보고, 우측 [실습 미션]의 문제를 풀어보세요.\x1b[0m\r\n\r\n`,
     );
     // 이미지의 bashrc가 프롬프트를 표시할 때와 명령을 시작할 때 보내는 상태
     term.parser.registerOscHandler(7777, (data) => {
       const [state, user, ...cwd] = data.split(";");
       if (state === "prompt") {
         shell = { atPrompt: true, user, cwd: cwd.join(";") };
+        if (phase !== "ready" && !dialog) term.focus();
         phase = "ready";
       } else {
         shell = { ...shell, atPrompt: false };
@@ -217,8 +225,8 @@ function showToast(message) {
   toastTimer = setTimeout(() => (toastVisible = false), 2200);
 }
 
-/** 셸이 입력을 기다릴 때만 명령을 보낸다. vim 같은 프로그램에 명령이 입력되는 것을 막는다. */
-function runCommand(text) {
+/** 셸이 입력을 기다릴 때만 프롬프트에 입력한다. vim 같은 프로그램에 명령이 입력되는 것을 막는다. */
+function typeCommand(text) {
   if (phase !== "ready") {
     showToast("터미널이 아직 준비되지 않았습니다");
     return false;
@@ -228,48 +236,20 @@ function runCommand(text) {
     return false;
   }
   // Ctrl-E, Ctrl-U: 프롬프트에 입력하던 내용을 지운다.
-  webvm.sendInput(`\x05\x15${text}\n`);
-  shell = { ...shell, atPrompt: false };
+  webvm.sendInput(`\x05\x15${text}`);
   term.scrollToBottom();
+  term.focus();
+  return true;
+}
+
+function runCommand(text) {
+  if (!typeCommand(`${text}\n`)) return false;
+  shell = { ...shell, atPrompt: false };
   return true;
 }
 
 function grade(mission) {
   if (runCommand(`check ${mission.id.slice(1)}`)) grading = mission.id;
-}
-
-function fillInput(text) {
-  command = text;
-  commandInput.focus();
-}
-
-function handleCommandKey(e) {
-  if (e.isComposing) return;
-  if (e.key === "Enter") {
-    if (!command.trim() || !runCommand(command)) return;
-    history = [...history, command];
-    historyIndex = history.length;
-    command = "";
-  } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-    e.preventDefault();
-    historyIndex = Math.min(
-      history.length,
-      Math.max(0, historyIndex + (e.key === "ArrowUp" ? -1 : 1)),
-    );
-    command = history[historyIndex] ?? "";
-  } else if (
-    e.key === "Tab" &&
-    !e.shiftKey &&
-    command &&
-    phase === "ready" &&
-    shell.atPrompt
-  ) {
-    // 자동완성은 실제 셸이 처리하도록 입력하던 내용을 터미널로 옮긴다.
-    e.preventDefault();
-    webvm.sendInput(`\x05\x15${command}\t`);
-    command = "";
-    term.focus();
-  }
 }
 
 function handleOsChange() {
@@ -302,6 +282,28 @@ async function togglePanel() {
   webvm?.triggerResize();
 }
 
+function resizePanel(width) {
+  const max = main.clientWidth - TERMINAL_MIN_WIDTH;
+  panelWidth = Math.round(Math.max(PANEL_MIN_WIDTH, Math.min(max, width)));
+  resizeTimer ??= setTimeout(() => {
+    resizeTimer = null;
+    webvm?.triggerResize();
+    savePanelWidth(panelWidth);
+  }, 100);
+}
+
+function handleResizerMove(e) {
+  if (e.currentTarget.hasPointerCapture(e.pointerId))
+    resizePanel(main.getBoundingClientRect().right - e.clientX);
+}
+
+function handleResizerKey(e) {
+  const step = { ArrowLeft: 20, ArrowRight: -20 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  resizePanel(sidePane.offsetWidth + step);
+}
+
 function selectTab(id) {
   activeTab = id;
   if (id === "fs") loadTree();
@@ -326,41 +328,15 @@ function closeNetworkDialog() {
 </script>
 
 <div class="app">
-	<header>
-		<div class="brand">
-			<span class="brand-dot"></span>
-			<h1>리눅스마스터 셸 랩</h1>
-			<span class="badge">{os.name}</span>
-		</div>
-		<div class="controls">
-			<select bind:value={selectedOs} on:change={handleOsChange} aria-label="OS 선택">
-				{#each OS_PROFILES as profile}
-					<option value={profile.id} disabled={profile.id !== os.id && availability[profile.id] !== true}>
-						{profile.label}{availability[profile.id] === false ? ' · 미배포' : ''}
-					</option>
-				{/each}
-			</select>
-			<button class="ctrl-btn" title="root/student 전환" on:click={() => runCommand(shell.user === 'student' ? 'sudo -i' : 'exit')}>
-				{shell.user === 'root' ? '🛡 root' : `👤 ${shell.user}`}
-			</button>
-			<button class="ctrl-btn" title="화면 지우기" on:click={() => runCommand('clear')}>clear</button>
-			<button class="ctrl-btn" class:active={panelOpen} aria-expanded={panelOpen} aria-controls="side-panel" on:click={togglePanel}>학습 패널</button>
-			<button class="ctrl-btn primary" title="파일 시스템 및 미션 초기화" on:click={() => (dialog = 'reset')}>초기화</button>
-		</div>
-	</header>
+	<button class="panel-toggle" title="학습 패널" aria-label="학습 패널" aria-expanded={panelOpen} aria-controls="side-panel" on:click={togglePanel}>
+		<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+			<rect x="1.65" y="2.65" width="12.7" height="10.7" rx="1.5" />
+			<path d="M10 2.65v10.7" />
+		</svg>
+	</button>
 
-	<div class="main" class:collapsed={!panelOpen}>
+	<div class="main" class:collapsed={!panelOpen} bind:this={main} style:--panel-width={panelWidth && `${panelWidth}px`}>
 		<section class="term-pane">
-			<div class="term-bar">
-				<div class="term-dots">
-					<span class="dot r"></span>
-					<span class="dot y"></span>
-					<span class="dot g"></span>
-					<span style="margin-left:6px;">bash: {os.name}</span>
-				</div>
-				<span>Tab 자동완성 · ↑↓ 기록</span>
-			</div>
-
 			<div class="term-output">
 				{#if phase !== 'checking' && !(phase === 'error' && !diskId)}
 					<WebVM bind:this={webvm} configObj={toWebVMConfig(os)} cacheId={diskId} embedded {terminalOptions} {hooks} />
@@ -374,7 +350,7 @@ function closeNetworkDialog() {
 									<p>가상 머신 엔진과 OS 이미지를 내려받으려면 인터넷 연결이 필요합니다. 연결을 확인한 뒤 다시 시도하세요.</p>
 								{:else if failure.kind === 'missing'}
 									<h2>{os.name} 이미지가 배포되지 않았습니다</h2>
-									<p>상단에서 다른 OS를 선택하세요. 직접 운영하는 사이트라면 <code>npm run build:images -- {os.id}</code>로 이미지를 만든 뒤 배포하세요.</p>
+									<p>학습 패널의 [OS · 환경]에서 다른 OS를 선택하세요. 직접 운영하는 사이트라면 <code>npm run build:images -- {os.id}</code>로 이미지를 만든 뒤 배포하세요.</p>
 								{:else if failure.kind === 'server'}
 									<h2>OS 이미지 서버에 연결하지 못했습니다</h2>
 									<p>웹 서버가 실행 중인지, 광고 차단기나 방화벽이 요청을 막지 않는지 확인하세요.</p>
@@ -389,7 +365,7 @@ function closeNetworkDialog() {
 									<ul>
 										<li>최신 버전의 데스크톱 Chrome, Edge, Firefox, Safari를 사용하세요.</li>
 										<li>같은 OS를 연 다른 탭이 있으면 닫고 다시 시도하세요.</li>
-										<li>계속 실패하면 상단의 초기화로 저장된 디스크를 지우세요.</li>
+										<li>계속 실패하면 학습 패널의 [실습 미션]에 있는 초기화로 저장된 디스크를 지우세요.</li>
 									</ul>
 								{/if}
 								{#if failure.detail}<pre>{failure.detail}</pre>{/if}
@@ -407,32 +383,24 @@ function closeNetworkDialog() {
 					</div>
 				{/if}
 			</div>
-
-			<div class="term-input-row">
-				<span class="prompt"><span class={shell.user === 'root' ? 'c-root' : 'c-user'}>{shell.user}@{os.host}</span>:<span class="c-path">{shell.cwd}</span>{shell.user === 'root' ? '#' : '$'}</span>
-				<input
-					id="cmd-input"
-					type="text"
-					autocomplete="off"
-					autocapitalize="off"
-					spellcheck="false"
-					aria-label="명령어 입력"
-					placeholder="명령어 입력... (check 로 미션 목록 보기)"
-					bind:this={commandInput}
-					bind:value={command}
-					on:keydown={handleCommandKey}
-				/>
-			</div>
-
-			<div class="quick-bar">
-				{#each QUICK_COMMANDS as [cmd, label]}
-					<button class="chip" on:click={() => runCommand(cmd)}>{label}</button>
-				{/each}
-			</div>
 		</section>
 
 		{#if panelOpen}
-			<aside class="side-pane" id="side-panel">
+			<aside class="side-pane" id="side-panel" bind:this={sidePane}>
+				<!-- svelte-ignore a11y-no-noninteractive-tabindex a11y-no-noninteractive-element-interactions -->
+				<div
+					class="resizer"
+					role="separator"
+					aria-orientation="vertical"
+					aria-label="학습 패널 너비 조절"
+					aria-controls="side-panel"
+					aria-valuenow={panelWidth}
+					aria-valuemin={PANEL_MIN_WIDTH}
+					tabindex="0"
+					on:pointerdown|preventDefault={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+					on:pointermove={handleResizerMove}
+					on:keydown={handleResizerKey}
+				></div>
 				<div class="tabs" role="tablist">
 					{#each TABS as [id, label]}
 						<button class="tab" class:active={activeTab === id} role="tab" aria-selected={activeTab === id} on:click={() => selectTab(id)}>{label}</button>
@@ -443,34 +411,42 @@ function closeNetworkDialog() {
 					{#if activeTab === 'missions'}
 						<div class="progress-box">
 							<div class="progress-top">
-								<strong>1차 핵심 미션 진행률</strong>
-								<span style="font-family:var(--mono);color:var(--green);">{done.length} / {MISSIONS.length}</span>
+								<select bind:value={missionSet} aria-label="미션 세트 선택">
+									{#each MISSION_SETS as set, i}
+										<option value={set}>{i + 1}세트 · {set.title} ({countDone(set, done)}/{set.missions.length})</option>
+									{/each}
+								</select>
+								<span style="font-family:var(--mono);color:var(--green);">{setDone} / {missionSet.missions.length}</span>
+								<button class="chip" title="파일 시스템 및 미션 초기화" on:click={() => (dialog = 'reset')}>초기화</button>
 							</div>
-							<div class="bar"><div class="bar-fill" style="width:{(done.length / MISSIONS.length) * 100}%"></div></div>
+							<div class="bar"><div class="bar-fill" style="width:{(setDone / missionSet.missions.length) * 100}%"></div></div>
 						</div>
-						{#each MISSIONS as mission, i (mission.id)}
+						{#each missionSet.missions as mission (mission.id)}
 							{@const complete = done.includes(mission.id)}
 							<div class="mission-card" class:done={complete}>
 								<div class="mission-head">
-									<span class="mission-title">{i + 1}. {mission.title}</span>
+									<span class="mission-title">{mission.id.slice(1)}. {mission.title}</span>
 									<span class="mission-status">{complete ? '완료 ✓' : '대기'}</span>
 								</div>
 								<div class="mission-desc">{mission.desc}</div>
 								<div class="mission-actions">
 									<button class="chip primary" on:click={() => grade(mission)}>채점 실행</button>
 									<button class="chip" aria-expanded={!!openHints[mission.id]} on:click={() => (openHints[mission.id] = !openHints[mission.id])}>힌트</button>
-									<button class="chip" on:click={() => fillInput(mission.hint)}>입력창에 채우기</button>
+									<button class="chip" aria-expanded={!!openAnswers[mission.id]} on:click={() => (openAnswers[mission.id] = !openAnswers[mission.id])}>정답 보기</button>
 								</div>
-								{#if openHints[mission.id]}<div class="hint-text">$ {mission.hint}</div>{/if}
+								{#if openHints[mission.id]}<div class="hint-text">{mission.hint}</div>{/if}
+								{#if openAnswers[mission.id]}<div class="hint-text answer">$ {mission.answer}</div>{/if}
 							</div>
 						{/each}
+					{:else if activeTab === 'quiz'}
+						<Quiz />
 					{:else if activeTab === 'ref'}
 						<input class="search-input" type="text" aria-label="명령어 검색" placeholder="명령어 또는 설명 검색 (예: chmod, 링크, 로그)..." bind:value={search} />
 						{#each filteredCheatsheet as { group, items }}
 							<div class="ref-group">
 								<h3>{group}</h3>
 								{#each items as { cmd, desc }}
-									<button class="ref-item" on:click={() => fillInput(cmd)}>
+									<button class="ref-item" on:click={() => typeCommand(cmd)}>
 										<span class="ref-cmd">{cmd}</span><span class="ref-desc">{desc}</span>
 									</button>
 								{/each}
@@ -493,14 +469,23 @@ function closeNetworkDialog() {
 					{:else}
 						<div class="env-box">
 							<h3>현재 OS</h3>
+							<select bind:value={selectedOs} on:change={handleOsChange} aria-label="OS 선택">
+								{#each OS_PROFILES as profile}
+									<option value={profile.id} disabled={profile.id !== os.id && availability[profile.id] !== true}>
+										{profile.label}{availability[profile.id] === false ? ' · 미배포' : ''}
+									</option>
+								{/each}
+							</select>
 							<table class="env-table">
-								<tr><th>배포판</th><td>{os.name}</td></tr>
 								<tr><th>계열</th><td>{os.family}</td></tr>
 								<tr><th>패키지 관리자</th><td>{os.packageManager} / {os.packageTool}</td></tr>
 								<tr><th>os-release ID</th><td>{os.osReleaseHint}</td></tr>
 								<tr><th>시스템 로그</th><td>{os.logFile}</td></tr>
 								<tr><th>계정</th><td>student, alice, bob, root (비밀번호 linux)</td></tr>
 							</table>
+							<button class="chip" on:click={() => runCommand(shell.user === 'student' ? 'sudo -i' : 'exit')}>
+								{shell.user === 'student' ? 'root' : 'student'}로 전환
+							</button>
 							{#if os.note}<p style="margin:8px 0 0;">{os.note}</p>{/if}
 						</div>
 						<div class="env-box">
@@ -527,11 +512,6 @@ function closeNetworkDialog() {
 									{/if}
 								</div>
 							{/if}
-						</div>
-						<div class="env-box">
-							<h3>초기화</h3>
-							<p>이 OS에서 바꾼 파일과 미션 진행률을 모두 지우고 처음 상태로 되돌립니다.</p>
-							<button class="chip" on:click={() => (dialog = 'reset')}>OS와 미션 초기화</button>
 						</div>
 					{/if}
 				</div>
