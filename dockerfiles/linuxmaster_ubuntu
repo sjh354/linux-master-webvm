@@ -1,0 +1,30 @@
+# Ubuntu 24.04는 i386 Docker 이미지를 배포하지 않으므로 공식 i386 저장소에서 debootstrap으로 구성한다.
+# Debian에는 Ubuntu 서명 키 패키지가 없어 i386 이미지가 있는 Ubuntu 18.04에서 키만 가져온다.
+FROM --platform=linux/386 docker.io/i386/ubuntu:18.04 AS keyring
+
+FROM --platform=linux/386 docker.io/i386/debian:bookworm AS bootstrap
+RUN apt-get update && apt-get install -y --no-install-recommends debootstrap tree
+COPY --from=keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg /tmp/ubuntu.gpg
+RUN debootstrap --arch=i386 --variant=minbase --foreign --components=main,universe \
+	--keyring=/tmp/ubuntu.gpg noble /rootfs http://archive.ubuntu.com/ubuntu gutsy
+
+FROM scratch
+COPY --from=bootstrap /rootfs /
+ARG DEBIAN_FRONTEND=noninteractive
+RUN /debootstrap/debootstrap --second-stage
+RUN printf 'deb http://archive.ubuntu.com/ubuntu %s main universe\n' noble noble-updates noble-security > /etc/apt/sources.list && \
+	apt-get update && apt-get -y upgrade && \
+	apt-get install -y --no-install-recommends bash coreutils grep findutils sed gawk \
+	tar gzip vim man-db manpages procps passwd sudo less file util-linux && \
+	apt-get clean && rm -rf /var/lib/apt/lists/*
+# 24.04의 i386 저장소에는 tree가 없어 Debian 12의 실행 파일을 사용한다.
+COPY --from=bootstrap /usr/bin/tree /usr/bin/tree
+COPY --from=bootstrap /usr/share/man/man1/tree.1.gz /usr/share/man/man1/tree.1.gz
+# 이미지 여유 공간이 작으므로 apt 패키지 목록을 압축 상태로 저장하고 번역은 받지 않는다.
+RUN printf 'Acquire::GzipIndexes "true";\nAcquire::Languages "none";\n' > /etc/apt/apt.conf.d/02small-indexes
+COPY dockerfiles/linuxmaster /tmp/linuxmaster
+RUN /tmp/linuxmaster/setup.sh ubuntu24 /var/log/syslog sudo && rm -rf /tmp/linuxmaster
+
+WORKDIR /home/student
+ENV HOME="/home/student" TERM="xterm-256color" USER="student" SHELL="/bin/bash" EDITOR="vim" LANG="C.UTF-8" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+CMD [ "/bin/bash", "--login" ]

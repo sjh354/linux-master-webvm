@@ -1,0 +1,15 @@
+FROM --platform=linux/386 docker.io/i386/debian:bookworm
+ARG DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get -y upgrade && \
+	apt-get install -y --no-install-recommends bash coreutils grep findutils sed gawk \
+	tar gzip vim tree man-db manpages procps passwd sudo less file util-linux && \
+	apt-get clean && rm -rf /var/lib/apt/lists/*
+# 이미지 여유 공간이 작으므로 apt 패키지 목록을 압축 상태로 저장하고 번역은 받지 않는다.
+RUN printf 'Acquire::GzipIndexes "true";\nAcquire::Languages "none";\n' > /etc/apt/apt.conf.d/02small-indexes
+COPY dockerfiles/linuxmaster /tmp/linuxmaster
+RUN /tmp/linuxmaster/setup.sh debian12 /var/log/syslog sudo && rm -rf /tmp/linuxmaster
+
+WORKDIR /home/student
+ENV HOME="/home/student" TERM="xterm-256color" USER="student" SHELL="/bin/bash" EDITOR="vim" LANG="C.UTF-8" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+CMD [ "/bin/bash", "--login" ]

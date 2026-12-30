@@ -1,0 +1,8 @@
+10.0.0.1 GET /index.html 200
+10.0.0.2 GET /login 401
+10.0.0.1 POST /api/data 500
+10.0.0.3 GET /about 200
+10.0.0.4 GET /admin 403
+10.0.0.2 ERROR timeout
+10.0.0.5 GET /static/app.js 200
+10.0.0.3 error: upstream reset
