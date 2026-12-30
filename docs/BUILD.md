@@ -16,6 +16,13 @@ FREE_MB=300 npm run build:images      # 여유 공간을 늘려 패키지 설치
 | `IMAGE_TAG` | `local` | 파일 이름에 붙는 태그 |
 | `FREE_MB` | `30` | 이미지에 남겨 둘 여유 공간 |
 
+빌드 중에 `Could not resolve host` 오류가 나면 Docker의 기본 빌더가 32비트 프로그램의 네트워크 호출을 막은 것일 수 있습니다. 배포 워크플로처럼 별도 빌더를 사용합니다.
+
+```sh
+docker buildx create --name linuxmaster --driver docker-container --driver-opt default-load=true
+BUILDX_BUILDER=linuxmaster npm run build:images
+```
+
 ## 이미지 배치
 
 파일 이름은 `lm_<OS>_<태그>.ext2`입니다. 로컬 기본값은 다음과 같습니다.
