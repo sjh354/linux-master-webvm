@@ -1,12 +1,12 @@
 # 리눅스마스터 셸 랩
 
-국가공인 리눅스마스터 2급 1차 실습을 위한 웹 터미널입니다. [WebVM](https://github.com/leaningtech/webvm)을 기반으로 하며, 실제 리눅스가 브라우저 안에서 실행되므로 별도 서버가 필요하지 않습니다. 원본 WebVM 문서는 [아래](#webvm)에 그대로 있습니다.
+국가공인 리눅스마스터 2급 실습과 문제 풀이를 위한 웹 터미널입니다. [WebVM](https://github.com/leaningtech/webvm)을 기반으로 하며, 실제 리눅스가 브라우저 안에서 실행되므로 별도 서버가 필요하지 않습니다. 원본 WebVM 문서는 [아래](#webvm)에 그대로 있습니다.
 
 | 프로필 | 실제 배포판 | 패키지 관리자 |
 | --- | --- | --- |
 | `debian` (기본) | Debian 12 | `apt` / `dpkg` |
 | `ubuntu` | Ubuntu 24.04 | `apt` / `dpkg` |
-| `rocky` | CentOS 7 (Rocky Linux 대체, [사유](docs/LIMITATIONS.md#rocky-linux-대신-centos-7을-사용)) | `dnf` / `rpm` ([조회만 가능](docs/LIMITATIONS.md#rocky-linux-대신-centos-7을-사용)) |
+| `rocky` | CentOS 7 (Rocky Linux 대체, [사유](docs/LIMITATIONS.md#rocky-linux-대신-centos-7을-사용)) | `dnf` / `rpm` |
 
 > [!IMPORTANT]
 > CheerpX 엔진은 개인과 오픈소스 프로젝트만 무료로 사용할 수 있습니다. 학교, 학원, 기업에서 사용하려면 라이선스가 필요합니다. [라이선스 제약](docs/LIMITATIONS.md#cheerpx-라이선스)을 먼저 확인하세요.
@@ -43,7 +43,7 @@ npm run serve:local         # http://127.0.0.1:8081/lab.html
 
 ## 채점 구조
 
-- **터미널**: `check`, `check 5`, `check all`, `check hint 5`, `check reset 5`. 스크립트는 `dockerfiles/linuxmaster/check`에 있으며 실제 파일, 권한, 계정 상태를 검사합니다.
+- **터미널**: `check`, `check 5`, `check all`, `check hint 5`, `check answer 5`, `check reset 5`. 스크립트는 `dockerfiles/linuxmaster/check`에 있으며 실제 파일, 권한, 계정 상태를 검사합니다.
 - **웹 화면**: 미션 카드의 채점 실행을 누르면 열려 있는 셸에 `check <번호>`를 입력합니다. 화면은 터미널 출력에서 `[[LM_CHECK:m5:PASS]]` 형식의 마커를 찾아 진행률을 갱신하므로, 터미널에서 직접 실행해도 같은 결과가 반영됩니다. 초기화하면 `RESET` 마커가 출력됩니다.
 - **안전한 입력**: 이미지의 `.bashrc`가 프롬프트 표시와 명령 시작을 제어 문자열(OSC 7777)로 알립니다. `vim`처럼 다른 프로그램이 실행 중이면 웹 화면은 명령을 입력하지 않습니다.
 
@@ -54,7 +54,11 @@ npm run serve:local         # http://127.0.0.1:8081/lab.html
 | `src/lib/WebVM.svelte` | 원본 터미널 컴포넌트. `embedded`와 `hooks` 속성을 추가함 |
 | `dockerfiles/linuxmaster*` | OS 이미지와 공용 파일 |
 
-채점 스크립트를 수정한 뒤에는 `npm run test:check`를 실행합니다.
+채점 스크립트나 미션을 수정한 뒤에는 `npm run test:check`를 실행합니다.
+
+## 모의고사
+
+문제는 `src/lib/lab/quiz/questions.js`에 있습니다. [KAIT 출제기준](https://www.ihd.or.kr/introducesubject1.do)과 공식 문서를 바탕으로 새로 만들었으며, `source`에 근거를 적습니다. KAIT 기출문제는 사용 허가 없이 옮기거나 고쳐 쓰지 않습니다. 문제를 수정한 뒤에는 `npm run test:quiz`를 실행합니다.
 
 ---
 

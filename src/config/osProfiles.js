@@ -15,7 +15,6 @@ export const DEFAULT_OS = "debian";
 export const OS_PROFILES = [
   {
     id: "debian",
-    host: "debian12",
     name: "Debian 12",
     label: "Debian 12 (Debian · apt/dpkg)",
     family: "Debian",
@@ -31,7 +30,6 @@ export const OS_PROFILES = [
   },
   {
     id: "ubuntu",
-    host: "ubuntu24",
     name: "Ubuntu 24.04",
     label: "Ubuntu 24.04 (Debian · apt/dpkg)",
     family: "Debian",
@@ -47,7 +45,6 @@ export const OS_PROFILES = [
   },
   {
     id: "rocky",
-    host: "centos7",
     name: "CentOS 7",
     label: "Rocky Linux 대체: CentOS 7 (RHEL · dnf/rpm)",
     family: "RHEL",
@@ -58,7 +55,7 @@ export const OS_PROFILES = [
     osReleaseHint: "centos",
     logFile: "/var/log/messages",
     lang: "en_US.UTF-8",
-    note: "Rocky Linux는 32비트 x86을 배포하지 않아 웹에서 실행할 수 없습니다. 같은 RHEL 계열인 CentOS 7로 대신합니다. sudo로 rpm, yum, dnf를 실행하면 멈추므로 패키지 조회만 일반 사용자로 실습하세요. 멈추면 페이지를 새로 고치세요.",
+    note: "Rocky Linux는 32비트 x86을 배포하지 않아 웹에서 실행할 수 없습니다. 같은 RHEL 계열인 CentOS 7로 대신합니다.",
     enabled: true,
   },
 ];

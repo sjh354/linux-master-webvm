@@ -14,6 +14,7 @@ groupadd -g 2000 dev
 useradd -m -u 1000 -U -s /bin/bash -c 'Linux Master Student' -G "$admin_group" student
 useradd -m -u 1001 -U -s /bin/bash -c Alice -G dev alice
 useradd -m -u 1002 -U -s /bin/bash -c Bob bob
+useradd -m -u 1003 -U -s /bin/bash -c Intern intern
 printf '%s\n' root:linux student:linux alice:linux bob:linux | chpasswd
 echo 'student ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/student
 chmod 440 /etc/sudoers.d/student
@@ -22,13 +23,16 @@ echo 'Set probe_interfaces false' >> /etc/sudo.conf
 
 cp -r "$src/home/." /home/student/
 chown -R student:student /home/student
-chmod 755 /home/student
+find /home/student -type d -exec chmod 755 {} +
 find /home/student -type f -exec chmod 644 {} +
+mkdir -p /usr/local/share/linuxmaster
+cp -a /home/student/practice /home/student/perm /usr/local/share/linuxmaster/
 install -D -m 644 "$src/etc/grub" /etc/default/grub
 install -m 644 "$src/etc/lilo.conf" /etc/lilo.conf
 sed "s/@HOST@/$host/g" "$src/etc/system.log" > "$log"
 chmod 644 "$log"
-install -D -m 755 "$src/check" /usr/local/bin/check
+# CentOS의 sudo는 /usr/local/bin을 찾지 않으므로 /usr/bin에 설치한다.
+install -m 755 "$src/check" /usr/bin/check
 echo "$host" > /etc/linuxmaster-host
 mkdir -p /workspace
 chmod 1777 /workspace

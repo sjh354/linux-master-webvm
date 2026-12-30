@@ -1,6 +1,11 @@
 # Rocky Linux는 32비트 x86을 배포하지 않고 CheerpX는 32비트 x86만 실행한다.
 # RHEL 10 호환 AlmaLinux 10의 i686 이미지는 glibc가 요구하는 CPU 명령어 수준 때문에 CheerpX에서 부팅되지 않아,
 # RHEL 7과 호환되는 CentOS 7 AltArch(i386)로 대체한다. 자세한 내용은 docs/LIMITATIONS.md에 있다.
+FROM --platform=linux/386 docker.io/i386/debian:bookworm AS compat
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
+COPY dockerfiles/linuxmaster/rpm-compat.c /tmp/
+RUN gcc -Wall -Werror -O2 -fPIC -shared -o /rpm-compat.so /tmp/rpm-compat.c
+
 FROM --platform=linux/386 docker.io/i386/centos:7
 
 # 지원이 종료되어 패키지는 vault.centos.org에만 남아 있다.
@@ -15,8 +20,14 @@ RUN rm -f /etc/yum.repos.d/*.repo && \
 	yum reinstall -y bash coreutils grep findutils sed gawk tar gzip shadow-utils util-linux && \
 	yum clean all && rm -rf /var/cache/yum && \
 	sed -i 's/enabled=1/enabled=0/' /etc/yum/pluginconf.d/ovl.conf
+# CheerpX는 공유 메모리로 매핑한 파일을 읽은 뒤 쓰면 멈추므로, RPM 데이터베이스가 공유 메모리를 쓰지 않게 한다.
+RUN echo 'set_open_flags DB_PRIVATE on' > /var/lib/rpm/DB_CONFIG && rm -f /var/lib/rpm/__db.*
 COPY dockerfiles/linuxmaster /tmp/linuxmaster
 RUN /tmp/linuxmaster/setup.sh centos7 /var/log/messages wheel && rm -rf /tmp/linuxmaster
+COPY --from=compat /rpm-compat.so /usr/local/lib/rpm-compat.so
+# rpm은 uname과 별도로 cpuid로도 CPU 종류를 확인하므로 platform을 고정한다.
+RUN echo i686-redhat-linux > /etc/rpm/platform && \
+	echo /usr/local/lib/rpm-compat.so > /etc/ld.so.preload && rpm -q rpm
 
 WORKDIR /home/student
 ENV HOME="/home/student" TERM="xterm-256color" USER="student" SHELL="/bin/bash" EDITOR="vim" LANG="en_US.UTF-8" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
