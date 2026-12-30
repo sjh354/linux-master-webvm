@@ -44,9 +44,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 실행기의 Docker 기본 빌더는 seccomp로 32비트 프로그램의 네트워크 호출을 막는다.
       - name: 이미지 빌드
         if: inputs.IMAGE_SOURCE == 'build'
-        run: IMAGE_TAG=image scripts/build-images.sh "$OS"
+        env:
+          BUILDX_BUILDER: linuxmaster
+        run: |
+          docker buildx create --name "$BUILDX_BUILDER" --driver docker-container --driver-opt default-load=true
+          IMAGE_TAG=image scripts/build-images.sh "$OS"
 
       - name: Release에서 이미지 가져오기
         if: inputs.IMAGE_SOURCE == 'release'
