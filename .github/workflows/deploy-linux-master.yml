@@ -1,0 +1,117 @@
+name: Deploy Linux Master Lab
+
+# 리눅스마스터 학습 페이지와 세 OS 이미지를 GitHub Pages에 배포한다.
+# 기존 Deploy 워크플로(deploy.yml)와 같은 Pages 사이트를 사용하므로 마지막에 실행한 쪽이 게시된다.
+on:
+  workflow_dispatch:
+    inputs:
+      IMAGE_SOURCE:
+        type: choice
+        description: 'OS 이미지를 새로 빌드하거나, 이전에 올린 Release에서 가져오기'
+        required: true
+        default: build
+        options:
+          - build
+          - release
+      GITHUB_RELEASE:
+        type: boolean
+        description: '새로 빌드한 이미지를 Release(linuxmaster_images)에 올리기'
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: linuxmaster_images
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Release 업로드
+    strategy:
+      matrix:
+        os: [debian, ubuntu, rocky]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OS: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 이미지 빌드
+        if: inputs.IMAGE_SOURCE == 'build'
+        run: IMAGE_TAG=image scripts/build-images.sh "$OS"
+
+      - name: Release에서 이미지 가져오기
+        if: inputs.IMAGE_SOURCE == 'release'
+        run: gh release download "$RELEASE_TAG" --pattern "lm_${OS}_image.ext2" --dir custom-disk-images
+
+      - name: Release에 이미지 올리기
+        if: inputs.IMAGE_SOURCE == 'build' && inputs.GITHUB_RELEASE
+        run: |
+          gh release view "$RELEASE_TAG" > /dev/null 2>&1 ||
+            gh release create "$RELEASE_TAG" --title "리눅스마스터 OS 이미지" --notes "" --latest=false ||
+            gh release view "$RELEASE_TAG" > /dev/null
+          gh release upload "$RELEASE_TAG" "custom-disk-images/lm_${OS}_image.ext2" --clobber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ matrix.os }}
+          path: custom-disk-images/lm_${{ matrix.os }}_image.ext2
+          retention-days: 1
+          if-no-files-found: error
+
+  site:
+    needs: images
+    runs-on: ubuntu-latest
+    env:
+      # 디스크 변경분은 브라우저에 이미지 이름별로 저장되므로 배포할 때마다 이름을 바꾼다.
+      VITE_LM_IMAGE_TYPE: github
+      VITE_LM_IMAGE_BASE: ''
+      VITE_LM_IMAGE_TAG: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 채점 스크립트 테스트
+        run: npm run test:check
+
+      - name: 프론트엔드 빌드
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: image-*
+          path: images
+          merge-multiple: true
+
+      - name: 배포 디렉터리 구성
+        run: scripts/assemble-pages.sh images "$VITE_LM_IMAGE_TAG"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+
+  deploy:
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

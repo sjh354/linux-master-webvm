@@ -1,0 +1,23 @@
+# Rocky Linux는 32비트 x86을 배포하지 않고 CheerpX는 32비트 x86만 실행한다.
+# RHEL 10 호환 AlmaLinux 10의 i686 이미지는 glibc가 요구하는 CPU 명령어 수준 때문에 CheerpX에서 부팅되지 않아,
+# RHEL 7과 호환되는 CentOS 7 AltArch(i386)로 대체한다. 자세한 내용은 docs/LIMITATIONS.md에 있다.
+FROM --platform=linux/386 docker.io/i386/centos:7
+
+# 지원이 종료되어 패키지는 vault.centos.org에만 남아 있다.
+RUN rm -f /etc/yum.repos.d/*.repo && \
+	for repo in os updates extras; do \
+		printf '[%s]\nname=CentOS-7 - %s\nbaseurl=http://vault.centos.org/altarch/7.9.2009/%s/i386/\ngpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-CentOS-7\n' "$repo" "$repo" "$repo"; \
+	done > /etc/yum.repos.d/CentOS-Vault.repo && \
+	sed -i '/tsflags=nodocs/d' /etc/yum.conf && \
+	yum -y --exclude=centos-release update && \
+	yum install -y bash coreutils grep findutils sed gawk tar gzip vim-enhanced tree man-db man-pages \
+	procps-ng passwd shadow-utils sudo less file util-linux which dnf && \
+	yum reinstall -y bash coreutils grep findutils sed gawk tar gzip shadow-utils util-linux && \
+	yum clean all && rm -rf /var/cache/yum && \
+	sed -i 's/enabled=1/enabled=0/' /etc/yum/pluginconf.d/ovl.conf
+COPY dockerfiles/linuxmaster /tmp/linuxmaster
+RUN /tmp/linuxmaster/setup.sh centos7 /var/log/messages wheel && rm -rf /tmp/linuxmaster
+
+WORKDIR /home/student
+ENV HOME="/home/student" TERM="xterm-256color" USER="student" SHELL="/bin/bash" EDITOR="vim" LANG="en_US.UTF-8" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+CMD [ "/bin/bash", "--login" ]

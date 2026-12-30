@@ -833,4 +833,14 @@ export const selectedModel = writable(DEFAULT_MODEL);
 export const conversationStarted = writable(false);
 
 if(browser)
-	initialize();
+{
+	try
+	{
+		initialize();
+	}
+	catch(e)
+	{
+		// Storage can be blocked by the browser, the page must still load without the saved settings
+		console.warn(e);
+	}
+}

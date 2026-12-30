@@ -1,0 +1,235 @@
+#!/bin/bash
+# 리눅스마스터 2급 실습 채점 스크립트
+# LM_HOME과 LM_ROOT는 단위 테스트에서 검사 위치를 임시 디렉터리로 바꿀 때만 사용한다.
+H=${LM_HOME:-/home/student}
+R=${LM_ROOT:-}
+export LC_ALL=C
+
+TITLES=(
+	''
+	'숨김 파일과 inode 확인'
+	'중첩 디렉터리 생성'
+	'리다이렉션으로 파일 생성/추가'
+	'파이프와 grep 로그 필터링'
+	'chmod 8진수 권한 설정'
+	'심볼릭 링크 생성'
+	'umask 값 변경'
+	'find와 표준 오류 버리기'
+	'사용자 추가'
+	'배포판 정보 저장'
+)
+DESCS=(
+	''
+	'홈 디렉터리의 숨김 파일(.hidden)과 inode 번호를 ls 명령 하나로 함께 조회하세요.'
+	'한 번에 ~/lab/step1/data 경로의 디렉터리를 생성하세요.'
+	'echo와 > 또는 >>를 사용해 ~/memo.txt에 linux 문자열을 넣으세요.'
+	'파이프(|)와 grep -i error로 ~/access.log의 오류 줄만 ~/errors.txt에 저장하세요.'
+	'~/projects/hello.sh 파일의 권한을 755(rwxr-xr-x)로 변경하세요.'
+	'~/readme.txt를 가리키는 심볼릭 링크 ~/readme_link를 만드세요.'
+	'현재 셸의 umask를 027로 변경하세요. (새 파일 640, 새 디렉터리 750)'
+	'/etc에서 *.conf를 찾아 ~/conf_list.txt에 저장하고, 오류는 2> /dev/null로 버리세요.'
+	'root 권한으로 새 사용자 devuser를 생성하세요.'
+	'/etc/os-release의 ID 값만 ~/my_os.txt에 저장하세요.'
+)
+HINTS=(
+	''
+	'ls -ai ~'
+	'mkdir -p ~/lab/step1/data'
+	'echo "hello linux" > ~/memo.txt'
+	'cat ~/access.log | grep -i error > ~/errors.txt'
+	'chmod 755 ~/projects/hello.sh'
+	'ln -s ~/readme.txt ~/readme_link'
+	'umask 027'
+	'find /etc -name "*.conf" 2> /dev/null > ~/conf_list.txt'
+	'sudo useradd -m devuser'
+	'. /etc/os-release; echo "$ID" > ~/my_os.txt'
+)
+TOTAL=10
+
+if [ -t 1 ]; then
+	GREEN=$'\e[32m' RED=$'\e[31m' CYAN=$'\e[36m' YELLOW=$'\e[33m' DIM=$'\e[2m' OFF=$'\e[0m'
+else
+	GREEN='' RED='' CYAN='' YELLOW='' DIM='' OFF=''
+fi
+
+marker() { printf '[[LM_CHECK:m%s:%s]]' "$1" "$2"; }
+
+os_id() { sed -n 's/^ID=//p' "$R/etc/os-release" | tr -d "\"'"; }
+
+# 조회 명령은 파일을 남기지 않으므로 프롬프트마다 저장되는 명령 기록으로 확인한다.
+ls_inode_in_history() {
+	[ -r "$H/.bash_history" ] || return 1
+	tr ';&|' '\n' < "$H/.bash_history" | awk '
+		$1 == "ls" {
+			all = inode = named = 0
+			for (i = 2; i <= NF; i++) {
+				if ($i ~ /^--(all|almost-all)$/ || $i ~ /^-[A-Za-z0-9]*[aA]/) all = 1
+				if ($i == "--inode" || $i ~ /^-[A-Za-z0-9]*i/) inode = 1
+				if ($i ~ /(^|\/)\.hidden$/) named = 1
+			}
+			if (inode && (all || named)) found = 1
+		}
+		END { exit !found }
+	'
+}
+
+# 각 검사는 성공하면 0을, 실패하면 1을 반환하고 REASON에 이유를 남긴다.
+verify() {
+	REASON=''
+	case $1 in
+	1)
+		[ -f "$H/.hidden" ] || { REASON="$H/.hidden 파일이 없습니다."; return 1; }
+		ls_inode_in_history || { REASON='ls의 -a와 -i 옵션을 함께 사용한 기록이 없습니다.'; return 1; }
+		;;
+	2)
+		[ -d "$H/lab/step1/data" ] || { REASON="$H/lab/step1/data 디렉터리가 없습니다."; return 1; }
+		;;
+	3)
+		[ -f "$H/memo.txt" ] || { REASON="$H/memo.txt 파일이 없습니다."; return 1; }
+		grep -qi linux "$H/memo.txt" || { REASON='memo.txt에 linux 문자열이 없습니다.'; return 1; }
+		;;
+	4)
+		[ -s "$H/errors.txt" ] || { REASON="$H/errors.txt 파일이 없거나 비어 있습니다."; return 1; }
+		local log
+		for log in "$H/access.log" "$R/var/log/syslog" "$R/var/log/messages"; do
+			[ -r "$log" ] && [ "$(grep -i error "$log")" = "$(cat "$H/errors.txt")" ] && return 0
+		done
+		REASON='errors.txt의 내용이 grep -i error 결과와 다릅니다.'
+		return 1
+		;;
+	5)
+		[ -f "$H/projects/hello.sh" ] || { REASON="$H/projects/hello.sh 파일이 없습니다."; return 1; }
+		local mode
+		mode=$(stat -c %a "$H/projects/hello.sh")
+		[ "$mode" = 755 ] || { REASON="현재 권한은 $mode 입니다."; return 1; }
+		;;
+	6)
+		[ -L "$H/readme_link" ] || { REASON="$H/readme_link 심볼릭 링크가 없습니다."; return 1; }
+		[ -e "$H/readme_link" ] && [ "$H/readme_link" -ef "$H/readme.txt" ] ||
+			{ REASON="링크가 readme.txt가 아닌 $(readlink "$H/readme_link")를 가리킵니다."; return 1; }
+		;;
+	7)
+		[ "$(umask)" = 0027 ] && return 0
+		[ "$(stat -c %a "$H/umask_file" 2> /dev/null)" = 640 ] &&
+			[ -d "$H/umask_dir" ] && [ "$(stat -c %a "$H/umask_dir")" = 750 ] && return 0
+		REASON="현재 셸의 umask는 $(umask) 입니다."
+		return 1
+		;;
+	8)
+		[ -s "$H/conf_list.txt" ] || { REASON="$H/conf_list.txt 파일이 없거나 비어 있습니다."; return 1; }
+		grep -qv '^.*/etc/.*\.conf$' "$H/conf_list.txt" && { REASON='.conf 경로가 아닌 줄이 있습니다. 오류는 2> /dev/null로 버리세요.'; return 1; }
+		# 일반 사용자가 읽을 수 있는 디렉터리만 비교해 root로 실행해도 결과가 같게 한다.
+		local missing
+		missing=$(find "$R/etc" \( -name '*.conf' -print \) , \( -type d ! -perm -005 -prune \) 2> /dev/null |
+			grep -m 1 -vxFf "$H/conf_list.txt")
+		[ -z "$missing" ] || { REASON="목록에 빠진 파일이 있습니다: $missing"; return 1; }
+		;;
+	9)
+		grep -q '^devuser:' "$R/etc/passwd" || { REASON='/etc/passwd에 devuser가 없습니다.'; return 1; }
+		;;
+	10)
+		[ -s "$H/my_os.txt" ] || { REASON="$H/my_os.txt 파일이 없거나 비어 있습니다."; return 1; }
+		[ "$(tr -d "\"' \t\r\n" < "$H/my_os.txt")" = "$(os_id)" ] || { REASON='my_os.txt의 내용이 ID 값과 다릅니다.'; return 1; }
+		;;
+	esac
+}
+
+show_result() {
+	if verify "$1"; then
+		RESULT=PASS
+		echo "${GREEN}[통과]${OFF} $1. ${TITLES[$1]}"
+	else
+		RESULT=FAIL
+		echo "${RED}[미완료]${OFF} $1. ${TITLES[$1]}: $REASON"
+	fi
+}
+
+list_missions() {
+	local i
+	echo "${CYAN}리눅스마스터 2급 1차 실습 미션${OFF}"
+	for ((i = 1; i <= TOTAL; i++)); do
+		echo "${YELLOW}$(printf '%2d' "$i")${OFF}. ${TITLES[$i]}"
+		echo "    ${DESCS[$i]}"
+	done
+	echo
+	usage
+}
+
+usage() {
+	echo '사용법: check [list] | check <번호> | check all | check hint <번호> | check reset <번호>'
+}
+
+check_all() {
+	local i passed=0 markers=''
+	for ((i = 1; i <= TOTAL; i++)); do
+		show_result "$i"
+		[ "$RESULT" = PASS ] && passed=$((passed + 1))
+		markers+="$(marker "$i" "$RESULT") "
+	done
+	echo "점수: $((passed * 100 / TOTAL))점 ($passed/$TOTAL)"
+	echo "$DIM${markers% }$OFF"
+	[ "$passed" -eq "$TOTAL" ]
+}
+
+reset_mission() {
+	case $1 in
+	1) [ ! -f "$H/.bash_history" ] || sed -i -E '/(^|[;&|])[[:space:]]*ls[[:space:]].*-/d' "$H/.bash_history" ;;
+	2)
+		local dir
+		for dir in lab/step1/data lab/step1 lab; do
+			[ ! -d "$H/$dir" ] || rmdir "$H/$dir" 2> /dev/null ||
+				{ echo "$H/$dir 안에 다른 파일이 있어 삭제하지 않았습니다. 직접 정리하세요."; return 1; }
+		done
+		;;
+	3) rm -f "$H/memo.txt" ;;
+	4) rm -f "$H/errors.txt" ;;
+	5) chmod 644 "$H/projects/hello.sh" ;;
+	6) [ ! -L "$H/readme_link" ] || rm -f "$H/readme_link" ;;
+	7)
+		rm -f "$H/umask_file"
+		[ ! -d "$H/umask_dir" ] || rmdir "$H/umask_dir" || return 1
+		echo '채점 스크립트는 현재 셸의 umask를 바꿀 수 없습니다. umask 022를 직접 실행하세요.'
+		;;
+	8) rm -f "$H/conf_list.txt" ;;
+	9)
+		if grep -q '^devuser:' "$R/etc/passwd"; then
+			[ -z "$R" ] && [ "$(id -u)" -eq 0 ] ||
+				{ echo 'devuser를 삭제하려면 root 권한이 필요합니다: sudo check reset 9'; return 1; }
+			userdel -r devuser 2> /dev/null
+			! grep -q '^devuser:' /etc/passwd || { echo 'devuser를 삭제하지 못했습니다.'; return 1; }
+		fi
+		;;
+	10) rm -f "$H/my_os.txt" ;;
+	esac
+}
+
+require_number() {
+	[[ $1 =~ ^[0-9]{1,2}$ ]] && ((10#$1 >= 1 && 10#$1 <= TOTAL)) && { N=$((10#$1)); return; }
+	echo "미션 번호는 1부터 ${TOTAL}까지 입력하세요." >&2
+	usage >&2
+	exit 2
+}
+
+case ${1:-list} in
+list) list_missions ;;
+all) check_all ;;
+hint)
+	require_number "$2"
+	echo "${YELLOW}[힌트]${OFF} $N. ${TITLES[$N]}"
+	echo "  \$ ${HINTS[$N]}"
+	[ "$N" -ne 7 ] || echo '  새 셸에서 채점한다면 umask 027 적용 후 touch ~/umask_file; mkdir ~/umask_dir 를 실행해 두세요.'
+	;;
+reset)
+	require_number "$2"
+	reset_mission "$N" || exit 1
+	echo "$N. ${TITLES[$N]}: 초기화했습니다."
+	echo "$DIM$(marker "$N" RESET)$OFF"
+	;;
+-h | --help | help) usage ;;
+*)
+	require_number "$1"
+	show_result "$N"
+	echo "$DIM$(marker "$N" "$RESULT")$OFF"
+	[ "$RESULT" = PASS ]
+	;;
+esac
