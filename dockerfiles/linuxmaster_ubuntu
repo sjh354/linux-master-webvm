@@ -3,7 +3,9 @@
 FROM --platform=linux/386 docker.io/i386/ubuntu:18.04 AS keyring
 
 FROM --platform=linux/386 docker.io/i386/debian:bookworm AS bootstrap
-RUN apt-get update && apt-get install -y --no-install-recommends debootstrap tree
+RUN apt-get update && apt-get install -y --no-install-recommends debootstrap tree gcc libc6-dev
+COPY dockerfiles/linuxmaster/fork-compat.c /tmp/
+RUN gcc -Wall -Werror -O2 -fPIC -shared -o /fork-compat.so /tmp/fork-compat.c
 COPY --from=keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg /tmp/ubuntu.gpg
 RUN debootstrap --arch=i386 --variant=minbase --foreign --components=main,universe \
 	--keyring=/tmp/ubuntu.gpg noble /rootfs http://archive.ubuntu.com/ubuntu gutsy
@@ -22,11 +24,11 @@ COPY --from=bootstrap /usr/bin/tree /usr/bin/tree
 COPY --from=bootstrap /usr/share/man/man1/tree.1.gz /usr/share/man/man1/tree.1.gz
 # 이미지 여유 공간이 작으므로 apt 패키지 목록을 압축 상태로 저장하고 번역은 받지 않는다.
 RUN printf 'Acquire::GzipIndexes "true";\nAcquire::Languages "none";\n' > /etc/apt/apt.conf.d/02small-indexes
-# prompt.sh가 셸을 다시 시작할 때는 sudo 안내문을 표시하지 않는다.
-RUN sed -i 's/^if \[ ! -e "$HOME\/.sudo_as_admin_successful" \]/if [ -z "$_lab_file" ] \&\& [ ! -e "$HOME\/.sudo_as_admin_successful" ]/' /etc/bash.bashrc && \
-	grep -q '_lab_file' /etc/bash.bashrc
 COPY dockerfiles/linuxmaster /tmp/linuxmaster
 RUN /tmp/linuxmaster/setup.sh ubuntu24 /var/log/syslog sudo && rm -rf /tmp/linuxmaster
+# CheerpX에서 fork를 많이 한 셸이 멈추지 않도록 모든 프로그램이 불러오게 한다.
+COPY --from=bootstrap /fork-compat.so /usr/local/lib/fork-compat.so
+RUN echo /usr/local/lib/fork-compat.so > /etc/ld.so.preload && bash -c true
 
 WORKDIR /home/student
 ENV HOME="/home/student" TERM="xterm-256color" USER="student" SHELL="/bin/bash" EDITOR="vim" LANG="C.UTF-8" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"

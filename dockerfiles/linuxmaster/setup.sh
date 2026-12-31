@@ -29,7 +29,6 @@ find /home/student -type d -exec chmod 755 {} +
 find /home/student -type f -exec chmod 644 {} +
 mkdir -p /usr/local/share/linuxmaster
 cp -a /home/student/{practice,perm,text,archive,shell} /usr/local/share/linuxmaster/
-install -m 644 "$src/etc/prompt.sh" /usr/local/share/linuxmaster/prompt.sh
 install -D -m 644 "$src/etc/grub" /etc/default/grub
 install -m 644 "$src/etc/lilo.conf" /etc/lilo.conf
 sed "s/@HOST@/$host/g" "$src/etc/system.log" > "$log"
