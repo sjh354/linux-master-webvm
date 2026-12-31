@@ -52,13 +52,14 @@ npm run serve:local         # http://127.0.0.1:8081/lab.html
 | `src/config/osProfiles.js` | OS 프로필의 단일 원본 |
 | `src/lib/lab/`, `src/routes/lab/` | 학습 화면 |
 | `src/lib/WebVM.svelte` | 원본 터미널 컴포넌트. `embedded`와 `hooks` 속성을 추가함 |
+| `serviceWorker.js` | 원본 서비스 워커. 실패한 디스크 조각 요청을 다시 보내는 기능을 추가함 |
 | `dockerfiles/linuxmaster*` | OS 이미지와 공용 파일 |
 
 채점 스크립트나 미션을 수정한 뒤에는 `npm run test:check`를 실행합니다.
 
-## 모의고사
+## 문제 풀이
 
-문제는 `src/lib/lab/quiz/questions.js`에 있습니다. [KAIT 출제기준](https://www.ihd.or.kr/introducesubject1.do)과 공식 문서를 바탕으로 새로 만들었으며, `source`에 근거를 적습니다. KAIT 기출문제는 사용 허가 없이 옮기거나 고쳐 쓰지 않습니다. 문제를 수정한 뒤에는 `npm run test:quiz`를 실행합니다.
+모의고사 문제는 `src/lib/lab/quiz/questions.js`와 같은 폴더의 `exam1-2.js`, `exam2-1.js`, `exam2-2.js`, 단원별 연습문제는 `src/lib/lab/quiz/practices.js`에 있습니다. [KAIT 출제기준](https://www.ihd.or.kr/introducesubject1.do)과 공식 문서를 바탕으로 새로 만들었으며, `source`에 근거를 적습니다. KAIT 기출문제는 사용 허가 없이 옮기거나 고쳐 쓰지 않습니다. 문제를 수정한 뒤에는 `npm run test:quiz`를 실행합니다.
 
 ---
 

@@ -22,6 +22,9 @@ COPY --from=bootstrap /usr/bin/tree /usr/bin/tree
 COPY --from=bootstrap /usr/share/man/man1/tree.1.gz /usr/share/man/man1/tree.1.gz
 # 이미지 여유 공간이 작으므로 apt 패키지 목록을 압축 상태로 저장하고 번역은 받지 않는다.
 RUN printf 'Acquire::GzipIndexes "true";\nAcquire::Languages "none";\n' > /etc/apt/apt.conf.d/02small-indexes
+# prompt.sh가 셸을 다시 시작할 때는 sudo 안내문을 표시하지 않는다.
+RUN sed -i 's/^if \[ ! -e "$HOME\/.sudo_as_admin_successful" \]/if [ -z "$_lab_file" ] \&\& [ ! -e "$HOME\/.sudo_as_admin_successful" ]/' /etc/bash.bashrc && \
+	grep -q '_lab_file' /etc/bash.bashrc
 COPY dockerfiles/linuxmaster /tmp/linuxmaster
 RUN /tmp/linuxmaster/setup.sh ubuntu24 /var/log/syslog sudo && rm -rf /tmp/linuxmaster
 
