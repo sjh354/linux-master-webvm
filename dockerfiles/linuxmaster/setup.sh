@@ -22,11 +22,13 @@ chmod 440 /etc/sudoers.d/student
 echo 'Set probe_interfaces false' >> /etc/sudo.conf
 
 cp -r "$src/home/." /home/student/
+tar -czf /home/student/archive/backup.tar.gz -C "$src/backup" etc log
+gzip -nc "$src/backup/notes.txt" > /home/student/archive/notes.txt.gz
 chown -R student:student /home/student
 find /home/student -type d -exec chmod 755 {} +
 find /home/student -type f -exec chmod 644 {} +
 mkdir -p /usr/local/share/linuxmaster
-cp -a /home/student/practice /home/student/perm /usr/local/share/linuxmaster/
+cp -a /home/student/{practice,perm,text,archive,shell} /usr/local/share/linuxmaster/
 install -D -m 644 "$src/etc/grub" /etc/default/grub
 install -m 644 "$src/etc/lilo.conf" /etc/lilo.conf
 sed "s/@HOST@/$host/g" "$src/etc/system.log" > "$log"

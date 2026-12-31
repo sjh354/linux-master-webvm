@@ -39,6 +39,36 @@ TITLES=(
 	'보조 그룹 추가'
 	'로그인 셸 변경'
 	'홈 디렉터리까지 사용자 삭제'
+	'줄 번호와 함께 검색'
+	'주석과 빈 줄 제외'
+	'필드 추출'
+	'정렬과 중복 제거'
+	'접속 횟수 집계'
+	'숫자 필드로 정렬'
+	'파일 내용 치환'
+	'대문자로 변환'
+	'조건에 맞는 필드 출력'
+	'문자열이 든 파일 찾기'
+	'tar로 묶기'
+	'tar.gz로 압축'
+	'압축 파일의 목록 확인'
+	'지정한 위치에 풀기'
+	'파일 하나만 꺼내기'
+	'원본을 남기고 압축'
+	'gzip 압축 풀기'
+	'파일이 속한 패키지 찾기'
+	'패키지가 설치한 파일 목록'
+	'설치된 패키지 전체 목록'
+	'백그라운드 실행과 종료'
+	'SIGHUP 보내기'
+	'종료 상태 저장'
+	'로그아웃해도 계속 실행'
+	'환경 변수 설정'
+	'PATH에 디렉터리 추가'
+	'별칭을 계속 사용하기'
+	'인수를 받는 스크립트 작성'
+	'날짜가 들어간 파일 이름'
+	'표준 출력과 오류 분리'
 )
 DESCS=(
 	''
@@ -72,6 +102,36 @@ DESCS=(
 	'alice가 지금 속한 dev 그룹을 유지하면서 users 그룹에도 속하게 하세요.'
 	'bob이 로그인하지 못하도록 로그인 셸을 /bin/false로 바꾸세요.'
 	'사용자 intern을 홈 디렉터리와 함께 삭제하세요.'
+	'~/text/server.log에서 ERROR가 들어간 줄을 줄 번호와 함께 ~/text/error_lines.txt에 저장하세요.'
+	'~/text/app.conf에서 #으로 시작하는 줄과 빈 줄을 뺀 나머지를 ~/text/active.conf에 저장하세요.'
+	'쉼표로 구분된 ~/text/staff.csv에서 두 번째 필드인 부서만 ~/text/dept.txt에 저장하세요.'
+	'~/text/fruits.txt의 줄을 알파벳순으로 정렬하고 중복된 줄은 하나만 남겨 ~/text/unique.txt에 저장하세요.'
+	'~/text/ips.txt에서 IP 주소마다 나온 횟수를 세어, 횟수가 많은 순서로 ~/text/ip_count.txt에 저장하세요. 각 줄은 '\''횟수 IP주소'\'' 형식입니다.'
+	'~/text/staff.csv를 네 번째 필드인 급여가 많은 순서로 정렬해 ~/text/by_salary.csv에 저장하세요.'
+	'~/text/web.conf에 있는 8080을 모두 9090으로 바꾸어 같은 파일에 저장하세요.'
+	'~/text/title.txt의 영문 소문자를 모두 대문자로 바꾸어 ~/text/upper.txt에 저장하세요.'
+	'~/text/staff.csv에서 부서(두 번째 필드)가 dev인 사람의 이름(첫 번째 필드)만 ~/text/dev_names.txt에 저장하세요.'
+	'~/text/src와 그 하위 디렉터리에서 TODO가 들어 있는 파일의 이름만 ~/text/todo_files.txt에 저장하세요.'
+	'~/archive/docs 디렉터리를 압축하지 않고 ~/archive/docs.tar 파일 하나로 묶으세요.'
+	'~/archive/docs 디렉터리를 gzip으로 압축한 ~/archive/docs.tar.gz로 만드세요.'
+	'~/archive/backup.tar.gz를 풀지 않고 안에 든 파일의 목록을 ~/archive/list.txt에 저장하세요.'
+	'~/archive/backup.tar.gz를 ~/archive/restore 디렉터리에 푸세요.'
+	'~/archive/backup.tar.gz에서 etc/app.conf 파일만 꺼내 ~/archive/single 디렉터리에 푸세요.'
+	'~/archive/app.log를 gzip으로 압축해 ~/archive/app.log.gz를 만들고, 원본 app.log도 그대로 남기세요.'
+	'~/archive/notes.txt.gz의 압축을 풀어 ~/archive/notes.txt를 만드세요.'
+	'/usr/bin/less 파일이 속한 패키지를 조회한 결과를 ~/archive/owner.txt에 저장하세요.'
+	'less 패키지가 설치한 파일의 목록을 ~/archive/files.txt에 저장하세요.'
+	'설치된 모든 패키지의 목록을 ~/archive/packages.txt에 저장하세요.'
+	'~/shell/server.sh를 백그라운드로 실행한 뒤 SIGTERM을 보내 종료하세요. 정상적으로 종료되면 ~/shell/server.log에 기록됩니다.'
+	'~/shell/server.sh를 백그라운드로 실행한 뒤 SIGHUP을 보내 설정을 다시 읽게 하세요. 시그널을 받으면 ~/shell/server.log에 기록됩니다.'
+	'~/shell/job.sh를 실행하고 그 종료 상태를 ~/shell/status.txt에 저장하세요.'
+	'~/shell/backup.sh를 터미널이 끊어져도 종료되지 않게 백그라운드에서 실행하고, 출력은 ~/shell/backup.out에 저장하세요.'
+	'현재 셸에서 실행하는 명령에도 전달되도록 환경 변수 LAB_MODE를 exam으로 설정하세요.'
+	'현재 셸의 PATH에서 기존 경로는 그대로 두고 ~/shell/bin을 추가하세요.'
+	'새로 여는 bash에서도 lt를 입력하면 ls -lt가 실행되도록 ~/.bashrc에 별칭을 추가하세요.'
+	'인수로 받은 두 정수의 합만 출력하는 스크립트 ~/shell/sum.sh를 만드세요. 예를 들어 bash ~/shell/sum.sh 3 4를 실행하면 7이 출력되어야 합니다.'
+	'명령 치환을 이용해 이름에 오늘 날짜가 들어간 빈 파일 ~/shell/backup_날짜.txt를 만드세요. 날짜는 20260101처럼 숫자 8자리로 씁니다.'
+	'~/shell/report.sh를 한 번 실행해 표준 출력은 ~/shell/report.out에, 표준 오류는 ~/shell/report.err에 따로 저장하세요.'
 )
 HINTS=(
 	''
@@ -105,6 +165,36 @@ HINTS=(
 	'보조 그룹만 지정하면 기존 보조 그룹에서 빠집니다. 기존 그룹에 더하는 옵션을 함께 씁니다.'
 	'이미 있는 계정의 정보를 바꾸는 명령을 씁니다. 셸을 지정하는 옵션은 사용자를 만들 때와 같습니다.'
 	'옵션 없이 삭제하면 홈 디렉터리가 남습니다.'
+	'grep에는 일치한 줄 앞에 줄 번호를 붙이는 옵션이 있습니다.'
+	'일치하지 않는 줄만 출력하는 옵션을 씁니다. ^는 줄의 시작, $는 줄의 끝이므로 빈 줄은 ^$로 나타냅니다.'
+	'cut에서 구분자를 지정하는 옵션과 필드 번호를 지정하는 옵션을 함께 씁니다.'
+	'uniq는 이어진 중복 줄만 제거하므로 먼저 정렬해야 합니다. sort의 옵션 하나로도 할 수 있습니다.'
+	'같은 줄이 이어지도록 정렬한 뒤 uniq로 개수를 세고, 그 결과를 숫자 기준 내림차순으로 다시 정렬합니다.'
+	'sort에서 구분자, 정렬 기준 필드, 숫자 비교, 내림차순을 지정하는 옵션을 함께 씁니다.'
+	'sed의 s 명령은 기본적으로 줄마다 처음 하나만 바꿉니다. 원본 파일을 바로 수정하는 옵션도 필요합니다.'
+	'문자를 일대일로 바꾸는 명령은 파일 이름을 인수로 받지 않으므로 표준 입력으로 내용을 보냅니다.'
+	'awk에서 -F로 구분자를 지정하고, 비교할 조건 뒤에 출력할 동작을 중괄호로 씁니다.'
+	'grep에는 하위 디렉터리까지 검색하는 옵션과 파일 이름만 출력하는 옵션이 있습니다.'
+	'tar에서 새로 만드는 옵션과 파일 이름을 지정하는 옵션을 씁니다. -C로 기준 디렉터리를 바꾸면 파일에 전체 경로가 들어가지 않습니다.'
+	'묶을 때 gzip 압축을 함께 하는 옵션을 추가합니다.'
+	'tar에서 목록을 출력하는 옵션을 씁니다.'
+	'tar는 풀 위치를 만들어 주지 않으므로 디렉터리를 먼저 만들고, 위치를 지정하는 옵션을 씁니다.'
+	'압축을 푸는 명령의 끝에 꺼낼 파일의 경로를 목록에 나온 그대로 씁니다.'
+	'gzip은 원본을 압축 파일로 바꿉니다. 결과를 표준 출력으로 보내는 옵션을 쓰고 파일로 저장하면 원본이 남습니다.'
+	'gzip에 압축을 푸는 옵션을 쓰거나 전용 명령을 씁니다.'
+	'데비안 계열은 dpkg, 레드햇 계열은 rpm을 씁니다. 두 명령을 ||로 이으면 앞의 명령이 실패했을 때만 뒤의 명령을 실행합니다.'
+	'dpkg에서는 대문자 옵션, rpm에서는 조회 옵션 뒤에 목록 옵션을 붙여 씁니다.'
+	'dpkg에서는 소문자 목록 옵션, rpm에서는 조회 옵션에 전체를 뜻하는 옵션을 붙여 씁니다.'
+	'명령 끝에 &를 붙이면 백그라운드로 실행되고, $!에 그 프로세스의 PID가 저장됩니다. 프로세스가 준비되도록 1초쯤 기다린 뒤 시그널을 보냅니다.'
+	'kill은 기본으로 SIGTERM을 보냅니다. 다른 시그널은 이름이나 번호를 옵션으로 지정합니다.'
+	'바로 앞에서 실행한 명령의 종료 상태는 특수 변수에 들어 있습니다. 다른 명령을 실행하면 값이 바뀌므로 곧바로 저장합니다.'
+	'SIGHUP을 무시하게 하는 명령을 앞에 붙이고 끝에 &를 씁니다.'
+	'변수에 값을 넣기만 하면 현재 셸에서만 쓸 수 있습니다. 자식 프로세스에 전달하려면 내보내야 합니다.'
+	'PATH의 디렉터리는 콜론으로 구분합니다. 기존 값을 포함하지 않으면 다른 명령을 찾지 못합니다.'
+	'파일의 기존 내용이 지워지지 않도록 이어 쓰는 리다이렉션을 씁니다. 별칭은 이름='\''명령'\'' 형식입니다.'
+	'첫 번째 인수는 $1, 두 번째 인수는 $2이고 정수 계산은 $(( )) 안에 씁니다. 저장할 때 변수가 바뀌지 않게 작은따옴표로 묶습니다.'
+	'date는 + 뒤에 쓴 형식으로 날짜를 출력합니다. $( ) 안에 쓰면 결과를 파일 이름에 넣을 수 있습니다.'
+	'표준 출력의 번호는 1, 표준 오류의 번호는 2입니다. 리다이렉션을 두 번 씁니다.'
 )
 ANSWERS=(
 	''
@@ -138,10 +228,40 @@ ANSWERS=(
 	'sudo usermod -aG users alice'
 	'sudo usermod -s /bin/false bob'
 	'sudo userdel -r intern'
+	'grep -n ERROR ~/text/server.log > ~/text/error_lines.txt'
+	'grep -v -e '\''^#'\'' -e '\''^$'\'' ~/text/app.conf > ~/text/active.conf'
+	'cut -d, -f2 ~/text/staff.csv > ~/text/dept.txt'
+	'sort -u ~/text/fruits.txt > ~/text/unique.txt'
+	'sort ~/text/ips.txt | uniq -c | sort -rn > ~/text/ip_count.txt'
+	'sort -t, -k4 -nr ~/text/staff.csv > ~/text/by_salary.csv'
+	'sed -i '\''s/8080/9090/g'\'' ~/text/web.conf'
+	'tr '\''a-z'\'' '\''A-Z'\'' < ~/text/title.txt > ~/text/upper.txt'
+	'awk -F, '\''$2 == "dev" { print $1 }'\'' ~/text/staff.csv > ~/text/dev_names.txt'
+	'grep -rl TODO ~/text/src > ~/text/todo_files.txt'
+	'tar -cf ~/archive/docs.tar -C ~/archive docs'
+	'tar -czf ~/archive/docs.tar.gz -C ~/archive docs'
+	'tar -tzf ~/archive/backup.tar.gz > ~/archive/list.txt'
+	'mkdir ~/archive/restore; tar -xzf ~/archive/backup.tar.gz -C ~/archive/restore'
+	'mkdir ~/archive/single; tar -xzf ~/archive/backup.tar.gz -C ~/archive/single etc/app.conf'
+	'gzip -c ~/archive/app.log > ~/archive/app.log.gz'
+	'gunzip ~/archive/notes.txt.gz'
+	'dpkg -S /usr/bin/less > ~/archive/owner.txt || rpm -qf /usr/bin/less > ~/archive/owner.txt'
+	'dpkg -L less > ~/archive/files.txt || rpm -ql less > ~/archive/files.txt'
+	'dpkg -l > ~/archive/packages.txt || rpm -qa > ~/archive/packages.txt'
+	'bash ~/shell/server.sh & sleep 1; kill $!'
+	'bash ~/shell/server.sh & sleep 1; kill -HUP $!'
+	'bash ~/shell/job.sh; echo $? > ~/shell/status.txt'
+	'nohup bash ~/shell/backup.sh > ~/shell/backup.out &'
+	'export LAB_MODE=exam'
+	'export PATH="$PATH:$HOME/shell/bin"'
+	'echo "alias lt='\''ls -lt'\''" >> ~/.bashrc'
+	'echo '\''echo $(($1 + $2))'\'' > ~/shell/sum.sh'
+	'touch ~/shell/backup_$(date +%Y%m%d).txt'
+	'bash ~/shell/report.sh > ~/shell/report.out 2> ~/shell/report.err'
 )
-SETS=('기초' '파일과 링크' '권한과 계정')
+SETS=('기초' '파일과 링크' '권한과 계정' '검색과 텍스트 처리' '압축과 패키지' '프로세스와 셸 환경')
 SET_SIZE=10
-TOTAL=30
+TOTAL=60
 
 if [ -t 1 ]; then
 	GREEN=$'\e[32m' RED=$'\e[31m' CYAN=$'\e[36m' YELLOW=$'\e[33m' DIM=$'\e[2m' OFF=$'\e[0m'
@@ -180,6 +300,27 @@ expect_mode() {
 
 # in_group <사용자> <보조 그룹>
 in_group() { grep -qE "^$2:[^:]*:[^:]*:([^:]*,)?$1(,|\$)" "$R/etc/group"; }
+
+# same_as <명령...>: 표준 입력과 명령의 출력이 같은지 비교한다.
+same_as() { [ "$(cat)" = "$("$@")" ]; }
+
+# expect_file <경로>
+expect_file() { [ -s "$1" ] || { REASON="$1 파일이 없거나 비어 있습니다."; return 1; }; }
+
+# 압축 파일을 임시 디렉터리에 풀어 docs 디렉터리와 비교한다.
+archive_matches_docs() {
+	local tmp dir status=1
+	tmp=$(mktemp -d) || return 1
+	if tar -xf "$1" -C "$tmp" 2> /dev/null; then
+		dir=$(find "$tmp" -type d -name docs | head -n 1)
+		[ -n "$dir" ] && diff -r "$dir" "$H/archive/docs" > /dev/null 2>&1 && status=0
+	fi
+	rm -rf "$tmp"
+	return $status
+}
+
+# 원본 백업에 든 파일을 표준 출력으로 꺼낸다.
+backup_file() { tar -xzOf "$ORIGIN/archive/backup.tar.gz" "$1"; }
 
 # 각 검사는 성공하면 0을, 실패하면 1을 반환하고 REASON에 이유를 남긴다.
 verify() {
@@ -325,6 +466,141 @@ verify() {
 		! grep -q '^intern:' "$R/etc/passwd" || { REASON='/etc/passwd에 intern이 남아 있습니다.'; return 1; }
 		[ ! -e "$R/home/intern" ] || { REASON='/home/intern이 남아 있습니다.'; return 1; }
 		;;
+	31)
+		expect_file "$H/text/error_lines.txt" || return 1
+		same_as grep -n ERROR "$H/text/server.log" < "$H/text/error_lines.txt" || { REASON='error_lines.txt의 내용이 ERROR가 들어간 줄과 줄 번호가 아닙니다.'; return 1; }
+		;;
+	32)
+		expect_file "$H/text/active.conf" || return 1
+		same_as grep -Ev '^(#|$)' "$H/text/app.conf" < "$H/text/active.conf" || { REASON='active.conf의 내용이 주석과 빈 줄을 뺀 결과와 다릅니다.'; return 1; }
+		;;
+	33)
+		expect_file "$H/text/dept.txt" || return 1
+		same_as cut -d, -f2 "$H/text/staff.csv" < "$H/text/dept.txt" || { REASON='dept.txt의 내용이 두 번째 필드와 다릅니다.'; return 1; }
+		;;
+	34)
+		expect_file "$H/text/unique.txt" || return 1
+		same_as sort -u "$H/text/fruits.txt" < "$H/text/unique.txt" || { REASON='unique.txt가 정렬되지 않았거나 중복된 줄이 남아 있습니다.'; return 1; }
+		;;
+	35)
+		expect_file "$H/text/ip_count.txt" || return 1
+		[ "$(awk '{ print $1, $2 }' "$H/text/ip_count.txt")" = "$(sort "$H/text/ips.txt" | uniq -c | sort -rn | awk '{ print $1, $2 }')" ] ||
+			{ REASON='ip_count.txt의 횟수나 순서가 다릅니다.'; return 1; }
+		;;
+	36)
+		expect_file "$H/text/by_salary.csv" || return 1
+		same_as sort -t, -k4,4nr "$H/text/staff.csv" < "$H/text/by_salary.csv" || { REASON='by_salary.csv가 급여가 많은 순서가 아닙니다.'; return 1; }
+		;;
+	37)
+		expect_file "$H/text/web.conf" || return 1
+		same_as sed 's/8080/9090/g' "$ORIGIN/text/web.conf" < "$H/text/web.conf" || { REASON='8080이 남아 있거나 다른 내용이 바뀌었습니다.'; return 1; }
+		;;
+	38)
+		expect_file "$H/text/upper.txt" || return 1
+		[ "$(cat "$H/text/upper.txt")" = "$(tr a-z A-Z < "$H/text/title.txt")" ] || { REASON='upper.txt의 내용이 대문자로 바꾼 결과와 다릅니다.'; return 1; }
+		;;
+	39)
+		expect_file "$H/text/dev_names.txt" || return 1
+		same_as awk -F, '$2 == "dev" { print $1 }' "$H/text/staff.csv" < "$H/text/dev_names.txt" || { REASON='dev_names.txt의 내용이 dev 부서의 이름과 다릅니다.'; return 1; }
+		;;
+	40)
+		expect_file "$H/text/todo_files.txt" || return 1
+		[ "$(sed 's|.*/||' "$H/text/todo_files.txt" | sort)" = "$(grep -rl TODO "$H/text/src" | sed 's|.*/||' | sort)" ] ||
+			{ REASON='todo_files.txt의 내용이 TODO가 든 파일의 이름과 다릅니다.'; return 1; }
+		;;
+	41)
+		expect_file "$H/archive/docs.tar" || return 1
+		! gzip -t "$H/archive/docs.tar" 2> /dev/null || { REASON='docs.tar가 gzip으로 압축되어 있습니다.'; return 1; }
+		archive_matches_docs "$H/archive/docs.tar" || { REASON='docs.tar에 든 내용이 docs 디렉터리와 다릅니다.'; return 1; }
+		;;
+	42)
+		expect_file "$H/archive/docs.tar.gz" || return 1
+		gzip -t "$H/archive/docs.tar.gz" 2> /dev/null || { REASON='docs.tar.gz가 gzip 형식이 아닙니다.'; return 1; }
+		archive_matches_docs "$H/archive/docs.tar.gz" || { REASON='docs.tar.gz에 든 내용이 docs 디렉터리와 다릅니다.'; return 1; }
+		;;
+	43)
+		expect_file "$H/archive/list.txt" || return 1
+		[ "$(awk '{ print $NF }' "$H/archive/list.txt")" = "$(tar -tzf "$ORIGIN/archive/backup.tar.gz")" ] || { REASON='list.txt의 내용이 backup.tar.gz의 파일 목록과 다릅니다.'; return 1; }
+		;;
+	44)
+		local file
+		for file in etc/app.conf etc/db.conf log/app.log; do
+			backup_file "$file" | cmp -s - "$H/archive/restore/$file" || { REASON="$H/archive/restore/$file 파일이 없거나 내용이 다릅니다."; return 1; }
+		done
+		;;
+	45)
+		[ -d "$H/archive/single" ] || { REASON="$H/archive/single 디렉터리가 없습니다."; return 1; }
+		[ "$(find "$H/archive/single" -type f | sed 's|.*/||')" = app.conf ] || { REASON='single 디렉터리에 app.conf 파일 하나만 있어야 합니다.'; return 1; }
+		backup_file etc/app.conf | cmp -s - "$(find "$H/archive/single" -type f)" || { REASON='app.conf의 내용이 원래 파일과 다릅니다.'; return 1; }
+		;;
+	46)
+		[ -f "$H/archive/app.log" ] || { REASON='원본 app.log가 없습니다.'; return 1; }
+		expect_file "$H/archive/app.log.gz" || return 1
+		gzip -dc "$H/archive/app.log.gz" 2> /dev/null | cmp -s - "$H/archive/app.log" || { REASON='app.log.gz를 푼 내용이 app.log와 다릅니다.'; return 1; }
+		;;
+	47)
+		expect_file "$H/archive/notes.txt" || return 1
+		gzip -dc "$ORIGIN/archive/notes.txt.gz" | cmp -s - "$H/archive/notes.txt" || { REASON='notes.txt의 내용이 압축을 푼 결과와 다릅니다.'; return 1; }
+		;;
+	48)
+		expect_file "$H/archive/owner.txt" || return 1
+		grep -qE '^less([:-]|$)' "$H/archive/owner.txt" || { REASON='owner.txt에 less 패키지의 조회 결과가 없습니다.'; return 1; }
+		;;
+	49)
+		expect_file "$H/archive/files.txt" || return 1
+		grep -qE '^(/usr)?/bin/less$' "$H/archive/files.txt" && [ "$(grep -c '^/' "$H/archive/files.txt")" -ge 5 ] ||
+			{ REASON='files.txt의 내용이 less 패키지의 파일 목록이 아닙니다.'; return 1; }
+		;;
+	50)
+		expect_file "$H/archive/packages.txt" || return 1
+		local name
+		for name in bash coreutils tar; do
+			grep -qE "^(ii +)?$name([[:space:]:-]|\$)" "$H/archive/packages.txt" || { REASON="packages.txt에 $name 패키지가 없습니다."; return 1; }
+		done
+		;;
+	51)
+		grep -q '^SIGTERM' "$H/shell/server.log" 2> /dev/null || { REASON='server.log에 SIGTERM을 받고 종료한 기록이 없습니다.'; return 1; }
+		;;
+	52)
+		grep -q '^SIGHUP' "$H/shell/server.log" 2> /dev/null || { REASON='server.log에 SIGHUP을 받은 기록이 없습니다.'; return 1; }
+		;;
+	53)
+		expect_file "$H/shell/status.txt" || return 1
+		[ "$(tr -d ' \n' < "$H/shell/status.txt")" = 3 ] || { REASON='status.txt의 내용이 job.sh의 종료 상태와 다릅니다.'; return 1; }
+		;;
+	54)
+		[ -f "$H/shell/backup.log" ] || { REASON='backup.sh를 실행한 기록이 없습니다.'; return 1; }
+		grep -q "''" "$H/shell/backup.log" || { REASON='backup.sh가 SIGHUP을 무시하지 않는 상태로 실행되었습니다.'; return 1; }
+		expect_file "$H/shell/backup.out" || return 1
+		;;
+	55) [ "$LAB_MODE" = exam ] || { REASON="이 셸에서 실행한 명령에 전달된 LAB_MODE의 값은 '$LAB_MODE'입니다."; return 1; } ;;
+	56)
+		case ":$PATH:" in
+		*":$H/shell/bin:"* | *":$H/shell/bin/:"*) ;;
+		*) REASON="PATH에 $H/shell/bin이 없습니다."; return 1 ;;
+		esac
+		case ":$PATH:" in
+		*:/usr/bin:*) ;;
+		*) REASON='PATH에서 기존 경로가 빠졌습니다.'; return 1 ;;
+		esac
+		;;
+	57)
+		grep -qE "^[[:space:]]*alias lt=('ls -lt'|\"ls -lt\"|ls\\\\ -lt)[[:space:]]*\$" "$H/.bashrc" 2> /dev/null || { REASON="$H/.bashrc에 lt 별칭이 없습니다."; return 1; }
+		;;
+	58)
+		expect_file "$H/shell/sum.sh" || return 1
+		[ "$(timeout 5 bash "$H/shell/sum.sh" 3 4 2> /dev/null < /dev/null)" = 7 ] &&
+			[ "$(timeout 5 bash "$H/shell/sum.sh" 10 -25 2> /dev/null < /dev/null)" = -15 ] || { REASON='sum.sh가 두 인수의 합만 출력하지 않습니다.'; return 1; }
+		;;
+	59)
+		[ -n "$(find "$H/shell" -maxdepth 1 -type f -name 'backup_20[0-9][0-9][01][0-9][0-3][0-9].txt')" ] ||
+			{ REASON="$H/shell에 이름이 backup_날짜.txt인 파일이 없습니다."; return 1; }
+		;;
+	60)
+		expect_file "$H/shell/report.out" && expect_file "$H/shell/report.err" || return 1
+		[ "$(cat "$H/shell/report.out")" = '정상: 3건' ] || { REASON='report.out의 내용이 표준 출력과 다릅니다.'; return 1; }
+		[ "$(cat "$H/shell/report.err")" = '오류: 1건' ] || { REASON='report.err의 내용이 표준 오류와 다릅니다.'; return 1; }
+		;;
 	esac
 }
 
@@ -440,6 +716,38 @@ reset_mission() {
 			require_root && rm -rf /home/intern && useradd -m -U -s /bin/bash -c Intern intern || return 1
 		fi
 		;;
+	31) rm -f "$H/text/error_lines.txt" && restore text/server.log || return 1 ;;
+	32) rm -f "$H/text/active.conf" && restore text/app.conf || return 1 ;;
+	33) rm -f "$H/text/dept.txt" && restore text/staff.csv || return 1 ;;
+	34) rm -f "$H/text/unique.txt" && restore text/fruits.txt || return 1 ;;
+	35) rm -f "$H/text/ip_count.txt" && restore text/ips.txt || return 1 ;;
+	36) rm -f "$H/text/by_salary.csv" && restore text/staff.csv || return 1 ;;
+	37) restore text/web.conf || return 1 ;;
+	38) rm -f "$H/text/upper.txt" && restore text/title.txt || return 1 ;;
+	39) rm -f "$H/text/dev_names.txt" && restore text/staff.csv || return 1 ;;
+	40) rm -f "$H/text/todo_files.txt" && restore text/src || return 1 ;;
+	41) rm -f "$H/archive/docs.tar" && restore archive/docs || return 1 ;;
+	42) rm -f "$H/archive/docs.tar.gz" && restore archive/docs || return 1 ;;
+	43) rm -f "$H/archive/list.txt" && restore archive/backup.tar.gz || return 1 ;;
+	44) rm -rf "$H/archive/restore" && restore archive/backup.tar.gz || return 1 ;;
+	45) rm -rf "$H/archive/single" && restore archive/backup.tar.gz || return 1 ;;
+	46) rm -f "$H/archive/app.log.gz" && restore archive/app.log || return 1 ;;
+	47) rm -f "$H/archive/notes.txt" && restore archive/notes.txt.gz || return 1 ;;
+	48) rm -f "$H/archive/owner.txt" ;;
+	49) rm -f "$H/archive/files.txt" ;;
+	50) rm -f "$H/archive/packages.txt" ;;
+	51 | 52)
+		restore shell/server.sh || return 1
+		[ ! -f "$H/shell/server.log" ] || sed -i "/^SIG$([ "$1" -eq 51 ] && echo TERM || echo HUP)/d" "$H/shell/server.log"
+		;;
+	53) rm -f "$H/shell/status.txt" && restore shell/job.sh || return 1 ;;
+	54) rm -f "$H/shell/backup.log" "$H/shell/backup.out" && restore shell/backup.sh || return 1 ;;
+	55) echo '채점 스크립트는 현재 셸의 환경 변수를 바꿀 수 없습니다. unset LAB_MODE를 직접 실행하세요.' ;;
+	56) echo '채점 스크립트는 현재 셸의 PATH를 바꿀 수 없습니다. 새 셸을 열면 원래 값으로 돌아갑니다.' ;;
+	57) [ ! -f "$H/.bashrc" ] || sed -i '/^[[:space:]]*alias lt=/d' "$H/.bashrc" ;;
+	58) rm -f "$H/shell/sum.sh" ;;
+	59) rm -f "$H/shell/backup_20"[0-9][0-9][01][0-9][0-3][0-9].txt ;;
+	60) rm -f "$H/shell/report.out" "$H/shell/report.err" && restore shell/report.sh || return 1 ;;
 	esac
 }
 
