@@ -1,3 +1,7 @@
+import exam12 from "./exam1-2.js";
+import exam21 from "./exam2-1.js";
+import exam22 from "./exam2-2.js";
+
 /** KAIT 출제기준의 검정 항목 */
 export const UNITS = {
   intro: "리눅스의 이해",
@@ -9,7 +13,17 @@ export const UNITS = {
   editor: "에디터",
   package: "소프트웨어 설치",
   device: "장치 설정",
+  x11: "X 윈도",
+  internet: "인터넷 활용",
+  applied: "응용분야",
 };
+
+const APPLIED_UNITS = ["x11", "internet", "applied"];
+
+/** 검정 항목이 속한 과목 */
+export function subjectOf(unit) {
+  return APPLIED_UNITS.includes(unit) ? "리눅스 활용" : "리눅스 일반";
+}
 
 /** 출제기준과 공식 문서를 바탕으로 새로 만든 문제이며 실제 기출문제가 아니다. answer는 choices의 0부터 시작하는 위치다. */
 export const EXAMS = [
@@ -693,4 +707,7 @@ export const EXAMS = [
       },
     ],
   },
+  exam12,
+  exam21,
+  exam22,
 ];

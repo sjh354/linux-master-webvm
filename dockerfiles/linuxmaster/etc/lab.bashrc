@@ -1,7 +1,7 @@
 
 # linux-master-lab: 웹 화면이 셸 상태(대기/실행 중)를 알 수 있도록 OSC 7777 제어 문자열을 출력
 HISTCONTROL=
-PROMPT_COMMAND='history -a'
+PROMPT_COMMAND='. /usr/local/share/linuxmaster/prompt.sh'
 PS0='\e]7777;busy\a'
 PS1='\[\e]7777;prompt;\u;\w\a\]\[\e[1;32m\]\u@@HOST@\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '
 PS2='\[\e]7777;busy\a\]> '

@@ -6,7 +6,7 @@ check=$PWD/dockerfiles/linuxmaster/check
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export LM_HOME=$tmp/home LM_ROOT=$tmp/root
-failures=0
+failures=0 path=$PATH
 
 setup() {
 	umask 022
@@ -14,7 +14,12 @@ setup() {
 	cp -r dockerfiles/linuxmaster/home "$LM_HOME"
 	mkdir -p "$LM_ROOT/etc/app" "$LM_ROOT/var/log"
 	mkdir -p "$LM_ROOT/usr/local/share/linuxmaster" "$LM_ROOT/home/intern"
-	cp -r dockerfiles/linuxmaster/home/{practice,perm} "$LM_ROOT/usr/local/share/linuxmaster/"
+	tar -czf "$LM_HOME/archive/backup.tar.gz" -C dockerfiles/linuxmaster/backup etc log
+	gzip -nc dockerfiles/linuxmaster/backup/notes.txt > "$LM_HOME/archive/notes.txt.gz"
+	echo '# .bashrc' > "$LM_HOME/.bashrc"
+	unset LAB_MODE
+	PATH=$path
+	cp -r "$LM_HOME"/{practice,perm,text,archive,shell} "$LM_ROOT/usr/local/share/linuxmaster/"
 	local dir
 	for dir in "$LM_HOME" "$LM_ROOT/usr/local/share/linuxmaster"; do
 		find "$dir" -type d -exec chmod 755 {} +
@@ -45,6 +50,17 @@ expect() {
 assert() {
 	if eval "$2"; then echo "ok   - $1"; else echo "실패 - $1"; failures=$((failures + 1)); fi
 }
+# 정답의 ~와 $HOME이 가짜 홈을 가리키게 한다.
+answer_of() { "$check" answer "$1" | sed -n '2s/^  \$ //p' | sed "s|~|$LM_HOME|g; s|\$HOME|$LM_HOME|g"; }
+# 백그라운드 스크립트가 결과를 기록할 때까지 기다린다.
+wait_for_log() {
+	local i
+	for i in {1..50}; do
+		grep -q SIGTERM "$LM_HOME/shell/server.log" 2> /dev/null && grep -q SIGHUP "$LM_HOME/shell/server.log" && [ -s "$LM_HOME/shell/backup.out" ] && break
+		sleep 0.1
+	done
+	pkill -f "$LM_HOME/shell/server.sh"
+}
 solve() {
 	echo 'ls -ai ~' > "$LM_HOME/.bash_history"
 	mkdir -p "$LM_HOME/lab/step1/data"
@@ -73,20 +89,27 @@ solve() {
 	sed -i 's/^users:.*/&alice/' "$LM_ROOT/etc/group"
 	sed -i -e '/^bob:/s/bash$/false/' -e '/^intern:/d' "$LM_ROOT/etc/passwd"
 	rmdir "$LM_ROOT/home/intern"
+	local i
+	for i in {31..47} {51..60}; do eval "$(answer_of "$i")" > /dev/null 2>&1; done
+	wait_for_log
+	# 패키지 관리자의 출력은 테스트를 실행하는 컴퓨터에 따라 다르므로 예시를 쓴다.
+	echo 'less: /usr/bin/less' > "$LM_HOME/archive/owner.txt"
+	printf '%s\n' /. /usr/bin /usr/bin/less /usr/bin/lesskey /usr/share/man/man1/less.1.gz > "$LM_HOME/archive/files.txt"
+	printf 'ii  %s  1.0  i386\n' bash coreutils tar > "$LM_HOME/archive/packages.txt"
 	umask 027
 }
 # 파일의 소유자와 그룹을 바꾸는 미션은 root 권한과 실제 계정이 필요해 여기서 풀 수 없다.
-SOLVABLE=({1..22} {25..30})
+SOLVABLE=({1..22} {25..60})
 
 bash -n "$check" || exit 1
 
 setup
-for i in {1..30}; do expect "초기 상태에서는 미완료 ($i)" "$i" FAIL; done
+for i in {1..60}; do expect "초기 상태에서는 미완료 ($i)" "$i" FAIL; done
 solve
 for i in "${SOLVABLE[@]}"; do expect "풀이 후 통과 ($i)" "$i" PASS; done
 out=$("$check" all); status=$?
-assert '일부만 통과하면 점수 93과 종료 코드 1' '[ $status -eq 1 ] && grep -q "점수: 93점 (28/30)" <<< "$out"'
-assert '마지막 줄에 마커 30개' '[ "$(tail -n 1 <<< "$out" | grep -oE "\[\[LM_CHECK:m[0-9]+:(PASS|FAIL)\]\]" | wc -l)" -eq 30 ]'
+assert '일부만 통과하면 점수 96과 종료 코드 1' '[ $status -eq 1 ] && grep -q "점수: 96점 (58/60)" <<< "$out"'
+assert '마지막 줄에 마커 60개' '[ "$(tail -n 1 <<< "$out" | grep -oE "\[\[LM_CHECK:m[0-9]+:(PASS|FAIL)\]\]" | wc -l)" -eq 60 ]'
 
 setup
 echo 'ls -a' > "$LM_HOME/.bash_history"; expect '-i 없이 조회' 1 FAIL
@@ -126,22 +149,50 @@ printf 'users:x:100:alice\ndev:x:2000:\n' > "$LM_ROOT/etc/group"; expect '기존
 printf 'users:x:100:malice\ndev:x:2000:alice\n' > "$LM_ROOT/etc/group"; expect '이름이 비슷한 그룹 구성원' 28 FAIL
 sed -i '/^intern:/d' "$LM_ROOT/etc/passwd"; expect '홈 디렉터리를 남긴 삭제' 30 FAIL
 
+grep -i -n error "$LM_HOME/text/server.log" | tail -n 1 > "$LM_HOME/text/error_lines.txt"; expect '일부만 저장한 검색 결과' 31 FAIL
+grep ERROR "$LM_HOME/text/server.log" > "$LM_HOME/text/error_lines.txt"; expect '줄 번호가 없는 검색 결과' 31 FAIL
+grep -v '^#' "$LM_HOME/text/app.conf" > "$LM_HOME/text/active.conf"; expect '빈 줄이 남은 설정' 32 FAIL
+uniq "$LM_HOME/text/fruits.txt" > "$LM_HOME/text/unique.txt"; expect '정렬하지 않은 uniq' 34 FAIL
+sort "$LM_HOME/text/ips.txt" | uniq -c > "$LM_HOME/text/ip_count.txt"; expect '횟수로 정렬하지 않은 집계' 35 FAIL
+sort -t, -k4 -n "$LM_HOME/text/staff.csv" > "$LM_HOME/text/by_salary.csv"; expect '오름차순 정렬' 36 FAIL
+sed -i 's/8080/9090/' "$LM_HOME/text/web.conf"; expect '줄마다 처음 하나만 치환' 37 FAIL
+(cd "$LM_HOME/text" && grep -rl TODO src) > "$LM_HOME/text/todo_files.txt"; expect '상대 경로로 저장한 파일 목록' 40 PASS
+grep -r TODO "$LM_HOME/text/src" > "$LM_HOME/text/todo_files.txt"; expect '파일 이름 대신 줄 내용' 40 FAIL
+tar -czf "$LM_HOME/archive/docs.tar" -C "$LM_HOME/archive" docs; expect '압축한 docs.tar' 41 FAIL
+tar -cf "$LM_HOME/archive/docs.tar" "$LM_HOME/archive/docs" 2> /dev/null; expect '전체 경로로 묶은 docs.tar' 41 PASS
+tar -cf "$LM_HOME/archive/docs.tar.gz" -C "$LM_HOME/archive" docs; expect '압축하지 않은 docs.tar.gz' 42 FAIL
+tar -czf "$LM_HOME/archive/docs.tar.gz" -C "$LM_HOME/archive" docs/guide.txt; expect '일부만 묶은 docs.tar.gz' 42 FAIL
+tar -tvzf "$LM_HOME/archive/backup.tar.gz" > "$LM_HOME/archive/list.txt"; expect '자세한 목록' 43 PASS
+mkdir "$LM_HOME/archive/single"; tar -xzf "$LM_HOME/archive/backup.tar.gz" -C "$LM_HOME/archive/single"; expect '전체를 푼 single' 45 FAIL
+gzip "$LM_HOME/archive/app.log"; expect '원본이 사라진 압축' 46 FAIL
+echo 'less-458-10.el7_9.i686' > "$LM_HOME/archive/owner.txt"; expect 'rpm 조회 결과' 48 PASS
+echo 'dpkg-query: no path found' > "$LM_HOME/archive/owner.txt"; expect '실패한 패키지 조회' 48 FAIL
+printf '%s\n' bash-4.2.46-35.el7_9.i686 coreutils-8.22-24.i686 tar-1.26-35.i686 > "$LM_HOME/archive/packages.txt"; expect 'rpm 전체 목록' 50 PASS
+bash "$LM_HOME/shell/server.sh" & sleep 1; kill -KILL $!; wait $! 2> /dev/null; expect 'SIGKILL로 종료' 51 FAIL
+bash "$LM_HOME/shell/backup.sh" > "$LM_HOME/shell/backup.out"; expect 'nohup 없이 실행' 54 FAIL
+LAB_MODE=exam; expect '내보내지 않은 변수' 55 FAIL
+PATH=$LM_HOME/shell/bin:/bin; expect '기존 경로가 빠진 PATH' 56 FAIL; PATH=$path
+echo "# alias lt='ls -lt'" >> "$LM_HOME/.bashrc"; expect '주석으로 적은 별칭' 57 FAIL
+echo 'alias lt="ls -lt"' >> "$LM_HOME/.bashrc"; expect '큰따옴표를 쓴 별칭' 57 PASS
+echo 'echo 7' > "$LM_HOME/shell/sum.sh"; expect '결과를 고정한 스크립트' 58 FAIL
+bash "$LM_HOME/shell/report.sh" > "$LM_HOME/shell/report.out" 2>&1; cp "$LM_HOME/shell/report.out" "$LM_HOME/shell/report.err"; expect '출력과 오류를 섞은 파일' 60 FAIL
+
 setup; echo 'cd ~; ls -ai' > "$LM_HOME/.bash_history"; "$check" reset 1 > /dev/null; expect '여러 명령을 이은 기록도 초기화' 1 FAIL
 
-setup; solve; umask 022
-for i in {1..8} {10..22} 25; do
+setup; solve; umask 022; unset LAB_MODE; PATH=$path
+for i in {1..8} {10..22} 25 {31..60}; do
 	assert "초기화 마커 ($i)" "[ \"\$(\"\$check\" reset $i | tail -n 1)\" = '[[LM_CHECK:m$i:RESET]]' ]"
 	expect "초기화 후 미완료 ($i)" "$i" FAIL
 done
 assert '초기화가 기본 파일을 지우지 않음' '[ -f "$LM_HOME/readme.txt" ] && [ -f "$LM_HOME/access.log" ] && [ -f "$LM_HOME/projects/hello.sh" ]'
 mkdir -p "$LM_HOME/lab/step1/data"; touch "$LM_HOME/lab/step1/data/keep"
 assert '사용자 파일이 있으면 디렉터리를 지우지 않음' '! "$check" reset 2 > /dev/null && [ -f "$LM_HOME/lab/step1/data/keep" ]'
-for arg in 0 31 abc '1;id'; do
+for arg in 0 61 abc '1;id'; do
 	assert "잘못된 번호 거부 ($arg)" '"$check" "$arg" > /dev/null 2>&1; [ $? -eq 2 ]'
 done
-assert '목록에 미션 30개' '[ "$("$check" | grep -cE "^ *[0-9]+\. ")" -eq 30 ]'
+assert '목록에 미션 60개' '[ "$("$check" | grep -cE "^ *[0-9]+\. ")" -eq 60 ]'
 assert '세트 하나만 목록 출력' '[ "$("$check" list 2 | sed -nE "s/^ *([0-9]+)\. .*/\1/p" | xargs)" = "11 12 13 14 15 16 17 18 19 20" ]'
-assert '잘못된 세트 번호 거부' '! "$check" list 4 > /dev/null 2>&1'
+assert '잘못된 세트 번호 거부' '! "$check" list 7 > /dev/null 2>&1'
 assert '목록에는 마커가 없음' '! "$check" list | grep -q LM_CHECK'
 web_missions() {
 	node --input-type=module -e '
@@ -153,14 +204,14 @@ web_missions() {
 script_missions() {
 	local i
 	"$check" list | grep "^\[[0-9]세트\]"
-	for i in {1..30}; do
+	for i in {1..60}; do
 		"$check" list | grep -A 1 -E "^ *$i\. " | sed -E 's/^ *([0-9]+\. )?//'
 		"$check" hint "$i" | sed -n '2s/^  //p'
 		"$check" answer "$i" | sed -n '2s/^  //p'
 	done
 }
 assert '웹 화면의 미션 내용이 채점 스크립트와 일치' 'diff <(script_missions) <(web_missions)'
-for i in {1..30}; do assert "힌트에 정답이 없음 ($i)" '! "$check" hint $i | grep -qF -- "$("$check" answer $i | sed -n "2s/^  . //p")"'; done
+for i in {1..60}; do assert "힌트에 정답이 없음 ($i)" '! "$check" hint $i | grep -qF -- "$("$check" answer $i | sed -n "2s/^  . //p")"'; done
 assert '명령어 사전에 미션 정답과 같은 명령이 없음' "node --input-type=module -e '
 	const [{ MISSIONS }, { CHEATSHEET }] = await Promise.all(process.argv.slice(1).map((path) => import(path)));
 	const commands = CHEATSHEET.flatMap(({ items }) => items.map(({ cmd }) => cmd));

@@ -227,6 +227,239 @@ export const MISSION_SETS = [
       },
     ],
   },
+  {
+    title: "검색과 텍스트 처리",
+    missions: [
+      {
+        id: "m31",
+        title: "줄 번호와 함께 검색",
+        desc: "~/text/server.log에서 ERROR가 들어간 줄을 줄 번호와 함께 ~/text/error_lines.txt에 저장하세요.",
+        hint: "grep에는 일치한 줄 앞에 줄 번호를 붙이는 옵션이 있습니다.",
+        answer: "grep -n ERROR ~/text/server.log > ~/text/error_lines.txt",
+      },
+      {
+        id: "m32",
+        title: "주석과 빈 줄 제외",
+        desc: "~/text/app.conf에서 #으로 시작하는 줄과 빈 줄을 뺀 나머지를 ~/text/active.conf에 저장하세요.",
+        hint: "일치하지 않는 줄만 출력하는 옵션을 씁니다. ^는 줄의 시작, $는 줄의 끝이므로 빈 줄은 ^$로 나타냅니다.",
+        answer: "grep -v -e '^#' -e '^$' ~/text/app.conf > ~/text/active.conf",
+      },
+      {
+        id: "m33",
+        title: "필드 추출",
+        desc: "쉼표로 구분된 ~/text/staff.csv에서 두 번째 필드인 부서만 ~/text/dept.txt에 저장하세요.",
+        hint: "cut에서 구분자를 지정하는 옵션과 필드 번호를 지정하는 옵션을 함께 씁니다.",
+        answer: "cut -d, -f2 ~/text/staff.csv > ~/text/dept.txt",
+      },
+      {
+        id: "m34",
+        title: "정렬과 중복 제거",
+        desc: "~/text/fruits.txt의 줄을 알파벳순으로 정렬하고 중복된 줄은 하나만 남겨 ~/text/unique.txt에 저장하세요.",
+        hint: "uniq는 이어진 중복 줄만 제거하므로 먼저 정렬해야 합니다. sort의 옵션 하나로도 할 수 있습니다.",
+        answer: "sort -u ~/text/fruits.txt > ~/text/unique.txt",
+      },
+      {
+        id: "m35",
+        title: "접속 횟수 집계",
+        desc: "~/text/ips.txt에서 IP 주소마다 나온 횟수를 세어, 횟수가 많은 순서로 ~/text/ip_count.txt에 저장하세요. 각 줄은 '횟수 IP주소' 형식입니다.",
+        hint: "같은 줄이 이어지도록 정렬한 뒤 uniq로 개수를 세고, 그 결과를 숫자 기준 내림차순으로 다시 정렬합니다.",
+        answer:
+          "sort ~/text/ips.txt | uniq -c | sort -rn > ~/text/ip_count.txt",
+      },
+      {
+        id: "m36",
+        title: "숫자 필드로 정렬",
+        desc: "~/text/staff.csv를 네 번째 필드인 급여가 많은 순서로 정렬해 ~/text/by_salary.csv에 저장하세요.",
+        hint: "sort에서 구분자, 정렬 기준 필드, 숫자 비교, 내림차순을 지정하는 옵션을 함께 씁니다.",
+        answer: "sort -t, -k4 -nr ~/text/staff.csv > ~/text/by_salary.csv",
+      },
+      {
+        id: "m37",
+        title: "파일 내용 치환",
+        desc: "~/text/web.conf에 있는 8080을 모두 9090으로 바꾸어 같은 파일에 저장하세요.",
+        hint: "sed의 s 명령은 기본적으로 줄마다 처음 하나만 바꿉니다. 원본 파일을 바로 수정하는 옵션도 필요합니다.",
+        answer: "sed -i 's/8080/9090/g' ~/text/web.conf",
+      },
+      {
+        id: "m38",
+        title: "대문자로 변환",
+        desc: "~/text/title.txt의 영문 소문자를 모두 대문자로 바꾸어 ~/text/upper.txt에 저장하세요.",
+        hint: "문자를 일대일로 바꾸는 명령은 파일 이름을 인수로 받지 않으므로 표준 입력으로 내용을 보냅니다.",
+        answer: "tr 'a-z' 'A-Z' < ~/text/title.txt > ~/text/upper.txt",
+      },
+      {
+        id: "m39",
+        title: "조건에 맞는 필드 출력",
+        desc: "~/text/staff.csv에서 부서(두 번째 필드)가 dev인 사람의 이름(첫 번째 필드)만 ~/text/dev_names.txt에 저장하세요.",
+        hint: "awk에서 -F로 구분자를 지정하고, 비교할 조건 뒤에 출력할 동작을 중괄호로 씁니다.",
+        answer:
+          "awk -F, '$2 == \"dev\" { print $1 }' ~/text/staff.csv > ~/text/dev_names.txt",
+      },
+      {
+        id: "m40",
+        title: "문자열이 든 파일 찾기",
+        desc: "~/text/src와 그 하위 디렉터리에서 TODO가 들어 있는 파일의 이름만 ~/text/todo_files.txt에 저장하세요.",
+        hint: "grep에는 하위 디렉터리까지 검색하는 옵션과 파일 이름만 출력하는 옵션이 있습니다.",
+        answer: "grep -rl TODO ~/text/src > ~/text/todo_files.txt",
+      },
+    ],
+  },
+  {
+    title: "압축과 패키지",
+    missions: [
+      {
+        id: "m41",
+        title: "tar로 묶기",
+        desc: "~/archive/docs 디렉터리를 압축하지 않고 ~/archive/docs.tar 파일 하나로 묶으세요.",
+        hint: "tar에서 새로 만드는 옵션과 파일 이름을 지정하는 옵션을 씁니다. -C로 기준 디렉터리를 바꾸면 파일에 전체 경로가 들어가지 않습니다.",
+        answer: "tar -cf ~/archive/docs.tar -C ~/archive docs",
+      },
+      {
+        id: "m42",
+        title: "tar.gz로 압축",
+        desc: "~/archive/docs 디렉터리를 gzip으로 압축한 ~/archive/docs.tar.gz로 만드세요.",
+        hint: "묶을 때 gzip 압축을 함께 하는 옵션을 추가합니다.",
+        answer: "tar -czf ~/archive/docs.tar.gz -C ~/archive docs",
+      },
+      {
+        id: "m43",
+        title: "압축 파일의 목록 확인",
+        desc: "~/archive/backup.tar.gz를 풀지 않고 안에 든 파일의 목록을 ~/archive/list.txt에 저장하세요.",
+        hint: "tar에서 목록을 출력하는 옵션을 씁니다.",
+        answer: "tar -tzf ~/archive/backup.tar.gz > ~/archive/list.txt",
+      },
+      {
+        id: "m44",
+        title: "지정한 위치에 풀기",
+        desc: "~/archive/backup.tar.gz를 ~/archive/restore 디렉터리에 푸세요.",
+        hint: "tar는 풀 위치를 만들어 주지 않으므로 디렉터리를 먼저 만들고, 위치를 지정하는 옵션을 씁니다.",
+        answer:
+          "mkdir ~/archive/restore; tar -xzf ~/archive/backup.tar.gz -C ~/archive/restore",
+      },
+      {
+        id: "m45",
+        title: "파일 하나만 꺼내기",
+        desc: "~/archive/backup.tar.gz에서 etc/app.conf 파일만 꺼내 ~/archive/single 디렉터리에 푸세요.",
+        hint: "압축을 푸는 명령의 끝에 꺼낼 파일의 경로를 목록에 나온 그대로 씁니다.",
+        answer:
+          "mkdir ~/archive/single; tar -xzf ~/archive/backup.tar.gz -C ~/archive/single etc/app.conf",
+      },
+      {
+        id: "m46",
+        title: "원본을 남기고 압축",
+        desc: "~/archive/app.log를 gzip으로 압축해 ~/archive/app.log.gz를 만들고, 원본 app.log도 그대로 남기세요.",
+        hint: "gzip은 원본을 압축 파일로 바꿉니다. 결과를 표준 출력으로 보내는 옵션을 쓰고 파일로 저장하면 원본이 남습니다.",
+        answer: "gzip -c ~/archive/app.log > ~/archive/app.log.gz",
+      },
+      {
+        id: "m47",
+        title: "gzip 압축 풀기",
+        desc: "~/archive/notes.txt.gz의 압축을 풀어 ~/archive/notes.txt를 만드세요.",
+        hint: "gzip에 압축을 푸는 옵션을 쓰거나 전용 명령을 씁니다.",
+        answer: "gunzip ~/archive/notes.txt.gz",
+      },
+      {
+        id: "m48",
+        title: "파일이 속한 패키지 찾기",
+        desc: "/usr/bin/less 파일이 속한 패키지를 조회한 결과를 ~/archive/owner.txt에 저장하세요.",
+        hint: "데비안 계열은 dpkg, 레드햇 계열은 rpm을 씁니다. 두 명령을 ||로 이으면 앞의 명령이 실패했을 때만 뒤의 명령을 실행합니다.",
+        answer:
+          "dpkg -S /usr/bin/less > ~/archive/owner.txt || rpm -qf /usr/bin/less > ~/archive/owner.txt",
+      },
+      {
+        id: "m49",
+        title: "패키지가 설치한 파일 목록",
+        desc: "less 패키지가 설치한 파일의 목록을 ~/archive/files.txt에 저장하세요.",
+        hint: "dpkg에서는 대문자 옵션, rpm에서는 조회 옵션 뒤에 목록 옵션을 붙여 씁니다.",
+        answer:
+          "dpkg -L less > ~/archive/files.txt || rpm -ql less > ~/archive/files.txt",
+      },
+      {
+        id: "m50",
+        title: "설치된 패키지 전체 목록",
+        desc: "설치된 모든 패키지의 목록을 ~/archive/packages.txt에 저장하세요.",
+        hint: "dpkg에서는 소문자 목록 옵션, rpm에서는 조회 옵션에 전체를 뜻하는 옵션을 붙여 씁니다.",
+        answer:
+          "dpkg -l > ~/archive/packages.txt || rpm -qa > ~/archive/packages.txt",
+      },
+    ],
+  },
+  {
+    title: "프로세스와 셸 환경",
+    missions: [
+      {
+        id: "m51",
+        title: "백그라운드 실행과 종료",
+        desc: "~/shell/server.sh를 백그라운드로 실행한 뒤 SIGTERM을 보내 종료하세요. 정상적으로 종료되면 ~/shell/server.log에 기록됩니다.",
+        hint: "명령 끝에 &를 붙이면 백그라운드로 실행되고, $!에 그 프로세스의 PID가 저장됩니다. 프로세스가 준비되도록 1초쯤 기다린 뒤 시그널을 보냅니다.",
+        answer: "bash ~/shell/server.sh & sleep 1; kill $!",
+      },
+      {
+        id: "m52",
+        title: "SIGHUP 보내기",
+        desc: "~/shell/server.sh를 백그라운드로 실행한 뒤 SIGHUP을 보내 설정을 다시 읽게 하세요. 시그널을 받으면 ~/shell/server.log에 기록됩니다.",
+        hint: "kill은 기본으로 SIGTERM을 보냅니다. 다른 시그널은 이름이나 번호를 옵션으로 지정합니다.",
+        answer: "bash ~/shell/server.sh & sleep 1; kill -HUP $!",
+      },
+      {
+        id: "m53",
+        title: "종료 상태 저장",
+        desc: "~/shell/job.sh를 실행하고 그 종료 상태를 ~/shell/status.txt에 저장하세요.",
+        hint: "바로 앞에서 실행한 명령의 종료 상태는 특수 변수에 들어 있습니다. 다른 명령을 실행하면 값이 바뀌므로 곧바로 저장합니다.",
+        answer: "bash ~/shell/job.sh; echo $? > ~/shell/status.txt",
+      },
+      {
+        id: "m54",
+        title: "로그아웃해도 계속 실행",
+        desc: "~/shell/backup.sh를 터미널이 끊어져도 종료되지 않게 백그라운드에서 실행하고, 출력은 ~/shell/backup.out에 저장하세요.",
+        hint: "SIGHUP을 무시하게 하는 명령을 앞에 붙이고 끝에 &를 씁니다.",
+        answer: "nohup bash ~/shell/backup.sh > ~/shell/backup.out &",
+      },
+      {
+        id: "m55",
+        title: "환경 변수 설정",
+        desc: "현재 셸에서 실행하는 명령에도 전달되도록 환경 변수 LAB_MODE를 exam으로 설정하세요.",
+        hint: "변수에 값을 넣기만 하면 현재 셸에서만 쓸 수 있습니다. 자식 프로세스에 전달하려면 내보내야 합니다.",
+        answer: "export LAB_MODE=exam",
+      },
+      {
+        id: "m56",
+        title: "PATH에 디렉터리 추가",
+        desc: "현재 셸의 PATH에서 기존 경로는 그대로 두고 ~/shell/bin을 추가하세요.",
+        hint: "PATH의 디렉터리는 콜론으로 구분합니다. 기존 값을 포함하지 않으면 다른 명령을 찾지 못합니다.",
+        answer: 'export PATH="$PATH:$HOME/shell/bin"',
+      },
+      {
+        id: "m57",
+        title: "별칭을 계속 사용하기",
+        desc: "새로 여는 bash에서도 lt를 입력하면 ls -lt가 실행되도록 ~/.bashrc에 별칭을 추가하세요.",
+        hint: "파일의 기존 내용이 지워지지 않도록 이어 쓰는 리다이렉션을 씁니다. 별칭은 이름='명령' 형식입니다.",
+        answer: "echo \"alias lt='ls -lt'\" >> ~/.bashrc",
+      },
+      {
+        id: "m58",
+        title: "인수를 받는 스크립트 작성",
+        desc: "인수로 받은 두 정수의 합만 출력하는 스크립트 ~/shell/sum.sh를 만드세요. 예를 들어 bash ~/shell/sum.sh 3 4를 실행하면 7이 출력되어야 합니다.",
+        hint: "첫 번째 인수는 $1, 두 번째 인수는 $2이고 정수 계산은 $(( )) 안에 씁니다. 저장할 때 변수가 바뀌지 않게 작은따옴표로 묶습니다.",
+        answer: "echo 'echo $(($1 + $2))' > ~/shell/sum.sh",
+      },
+      {
+        id: "m59",
+        title: "날짜가 들어간 파일 이름",
+        desc: "명령 치환을 이용해 이름에 오늘 날짜가 들어간 빈 파일 ~/shell/backup_날짜.txt를 만드세요. 날짜는 20260101처럼 숫자 8자리로 씁니다.",
+        hint: "date는 + 뒤에 쓴 형식으로 날짜를 출력합니다. $( ) 안에 쓰면 결과를 파일 이름에 넣을 수 있습니다.",
+        answer: "touch ~/shell/backup_$(date +%Y%m%d).txt",
+      },
+      {
+        id: "m60",
+        title: "표준 출력과 오류 분리",
+        desc: "~/shell/report.sh를 한 번 실행해 표준 출력은 ~/shell/report.out에, 표준 오류는 ~/shell/report.err에 따로 저장하세요.",
+        hint: "표준 출력의 번호는 1, 표준 오류의 번호는 2입니다. 리다이렉션을 두 번 씁니다.",
+        answer:
+          "bash ~/shell/report.sh > ~/shell/report.out 2> ~/shell/report.err",
+      },
+    ],
+  },
 ];
 
 export const MISSIONS = MISSION_SETS.flatMap(({ missions }) => missions);
