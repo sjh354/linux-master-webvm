@@ -1,7 +1,55 @@
+// CheerpX never retries a failed disk chunk and hangs forever, so failed or stuck chunk requests are retried here.
+const CHUNK_RETRY_DELAYS_MS = [500, 1000, 2000, 4000, 8000];
+const CHUNK_IDLE_TIMEOUT_MS = 15000;
+
+async function fetchWholeChunk(request) {
+	const controller = new AbortController();
+	let timer;
+	const resetTimer = () => {
+		clearTimeout(timer);
+		timer = setTimeout(() => controller.abort(), CHUNK_IDLE_TIMEOUT_MS);
+	};
+	try {
+		resetTimer();
+		const r = await fetch(request, { signal: controller.signal });
+		if (!r.body)
+			return r;
+		// Read the whole chunk (128 KiB), so that an interrupted download fails here and can be retried.
+		const parts = [];
+		const reader = r.body.getReader();
+		while (true) {
+			resetTimer();
+			const { done, value } = await reader.read();
+			if (done)
+				break;
+			parts.push(value);
+		}
+		return new Response(new Blob(parts), { headers: r.headers, status: r.status, statusText: r.statusText });
+	}
+	finally {
+		clearTimeout(timer);
+	}
+}
+
+async function fetchChunk(request) {
+	for (const delay of CHUNK_RETRY_DELAYS_MS) {
+		try {
+			const r = await fetchWholeChunk(request);
+			if (r.status !== 429 && r.status < 500)
+				return r;
+		}
+		catch (e) {
+			console.log("Retrying disk chunk:", request.url, e);
+		}
+		await new Promise(resolve => setTimeout(resolve, delay));
+	}
+	return fetchWholeChunk(request);
+}
+
 async function handleFetch(request) {
 	// Perform the original fetch request and store the result in order to modify the response.
 	try {
-		var r = await fetch(request);
+		var r = await (/\.ext2\.c[0-9a-f]+\.txt$/.test(new URL(request.url).pathname) ? fetchChunk(request) : fetch(request));
 	}
 	catch (e) {
 		console.error(e)
