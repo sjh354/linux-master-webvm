@@ -3,8 +3,9 @@
 # RHEL 7과 호환되는 CentOS 7 AltArch(i386)로 대체한다. 자세한 내용은 docs/LIMITATIONS.md에 있다.
 FROM --platform=linux/386 docker.io/i386/debian:bookworm AS compat
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
-COPY dockerfiles/linuxmaster/rpm-compat.c /tmp/
-RUN gcc -Wall -Werror -O2 -fPIC -shared -o /rpm-compat.so /tmp/rpm-compat.c
+COPY dockerfiles/linuxmaster/rpm-compat.c dockerfiles/linuxmaster/fork-compat.c /tmp/
+RUN gcc -Wall -Werror -O2 -fPIC -shared -o /rpm-compat.so /tmp/rpm-compat.c && \
+	gcc -Wall -Werror -O2 -fPIC -shared -o /fork-compat.so /tmp/fork-compat.c
 
 FROM --platform=linux/386 docker.io/i386/centos:7
 
@@ -24,10 +25,10 @@ RUN rm -f /etc/yum.repos.d/*.repo && \
 RUN echo 'set_open_flags DB_PRIVATE on' > /var/lib/rpm/DB_CONFIG && rm -f /var/lib/rpm/__db.*
 COPY dockerfiles/linuxmaster /tmp/linuxmaster
 RUN /tmp/linuxmaster/setup.sh centos7 /var/log/messages wheel && rm -rf /tmp/linuxmaster
-COPY --from=compat /rpm-compat.so /usr/local/lib/rpm-compat.so
+COPY --from=compat /rpm-compat.so /fork-compat.so /usr/local/lib/
 # rpm은 uname과 별도로 cpuid로도 CPU 종류를 확인하므로 platform을 고정한다.
 RUN echo i686-redhat-linux > /etc/rpm/platform && \
-	echo /usr/local/lib/rpm-compat.so > /etc/ld.so.preload && rpm -q rpm
+	printf '/usr/local/lib/%s\n' rpm-compat.so fork-compat.so > /etc/ld.so.preload && rpm -q rpm
 
 WORKDIR /home/student
 ENV HOME="/home/student" TERM="xterm-256color" USER="student" SHELL="/bin/bash" EDITOR="vim" LANG="en_US.UTF-8" PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
